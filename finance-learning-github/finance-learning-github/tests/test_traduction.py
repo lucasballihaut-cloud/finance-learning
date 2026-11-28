@@ -60,3 +60,14 @@ def test_culture():
     for za, zb in zip(fr.PAR_ZONE.values(), en.PAR_ZONE.values()):
         assert [[v for _, v in top] for _, top in za] == [[v for _, v in top] for _, top in zb]
     assert en.UE in [p for zone in en.PAR_ZONE.values() for p, _ in zone]
+
+
+def test_strategies():
+    import strategies as eng
+    fr, en = part("strategies", "fr"), part("strategies", "en")
+    assert list(fr.FICHES) == list(eng.STRATS) == list(en.FICHES)
+    assert len(eng.STRATS) == 30
+    for sid in eng.STRATS:
+        assert set(fr.FICHES[sid]) == set(en.FICHES[sid])
+        assert all(fr.FICHES[sid].values()) and all(en.FICHES[sid].values())
+    assert set(fr.CATEGORIES) == set(en.CATEGORIES) == set(eng.CATEGORIES)

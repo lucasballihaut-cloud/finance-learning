@@ -4,7 +4,7 @@ import progression as prog
 from contenu import A_VENIR, modules
 from i18n import t
 
-st.title("🎓 Finance Learning")
+st.title("🎓 Finance Prep")
 st.markdown(t("Apprendre la finance de marché et préparer les entretiens de **stage et d'alternance** "
               "(sales, trading, structuration, recherche quantitative, asset management).",
               "Learn capital markets and prepare for **internship and apprenticeship** interviews "

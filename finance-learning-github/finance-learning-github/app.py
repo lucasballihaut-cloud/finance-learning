@@ -1,4 +1,4 @@
-"""Point d'entrée de l'application Finance Learning : définit le menu de navigation.
+"""Point d'entrée de l'application Finance Prep : définit le menu de navigation.
 
 Lancer avec :  streamlit run app.py
 Chaque page vit dans son propre fichier (accueil.py et le dossier vues/).
@@ -13,7 +13,7 @@ from i18n import selector, t
 # (par exemple en ligne, quand le projet est dans un sous-dossier du dépôt GitHub).
 ASSETS = Path(__file__).parent / "assets"
 
-st.set_page_config(page_title="Finance Learning", page_icon=str(ASSETS / "logo_icon.svg"), layout="wide")
+st.set_page_config(page_title="Finance Prep", page_icon=str(ASSETS / "logo_icon.svg"), layout="wide")
 st.logo(str(ASSETS / "logo.svg"), icon_image=str(ASSETS / "logo_icon.svg"))
 selector()  # FR / EN en haut à droite de chaque page
 
@@ -24,6 +24,7 @@ PAGES = {
         st.Page("vues/8_Lexique.py", title=t("Lexique", "Glossary"), icon="📖"),
         st.Page("vues/3_Flashcards.py", title="Flashcards", icon="🃏"),
         st.Page("vues/2_Quiz.py", title="Quiz", icon="✅"),
+        st.Page("vues/10_Strategies.py", title=t("Stratégies de trading", "Trading strategies"), icon="♟️"),
     ],
     t("Préparation entretien", "Interview prep"): [
         st.Page("vues/9_Culture_generale.py", title=t("Culture générale", "General knowledge"), icon="🌍"),

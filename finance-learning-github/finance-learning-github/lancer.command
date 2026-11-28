@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Double-clic dans le Finder : installe (la première fois) puis lance Finance Learning.
+# Double-clic dans le Finder : installe (la première fois) puis lance Finance Prep.
 # Laisse cette fenêtre ouverte pendant que tu révises ; ferme-la pour arrêter l'app.
 cd "$(dirname "$0")"
 

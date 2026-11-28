@@ -1,4 +1,4 @@
-# Finance Learning
+# Finance Prep
 
 Application Streamlit pour apprendre la finance de marché et réviser les entretiens
 (sales, trading, structuration, recherche quantitative, asset management).
@@ -54,6 +54,7 @@ numériques des quiz, la correction et la sauvegarde de la progression.
 | `quiz_engine.py` | Correction des réponses |
 | `progression.py` | Sauvegarde dans `data/progression.json` |
 | `calcul.py` | Générateur d'exercices de calcul mental |
+| `strategies.py` | Moteur des 30 stratégies d'options (jambes, P&L, gain et perte max) ; fiches dans `contenu/strategies.py` |
 | `ui.py` | Éléments d'interface partagés (sélecteur de module, calculateurs) |
 | `tests/` | Tests automatiques (pytest) |
 

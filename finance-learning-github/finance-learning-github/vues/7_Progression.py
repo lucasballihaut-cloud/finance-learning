@@ -93,7 +93,7 @@ with col2:
 st.subheader(t("Sauvegarder ou restaurer ma progression", "Save or restore my progress"))
 c1, c2 = st.columns(2)
 c1.download_button(t("⬇️ Télécharger ma progression", "⬇️ Download my progress"), prog.to_json(data),
-                   file_name="progression-finance-learning.json", mime="application/json", type="primary")
+                   file_name="progression-finance-prep.json", mime="application/json", type="primary")
 fichier = c2.file_uploader(t("⬆️ Importer une progression (fichier .json)", "⬆️ Import a progress file (.json)"),
                            type="json")
 if fichier is not None and st.session_state.get("import_fait") != fichier.file_id:
