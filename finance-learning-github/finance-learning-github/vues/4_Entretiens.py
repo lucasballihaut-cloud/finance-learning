@@ -1,0 +1,57 @@
+import random
+
+import streamlit as st
+
+import progression as prog
+from contenu import part
+from i18n import t
+
+ent = part("entretiens")
+NOTES = [t("🔴 À retravailler", "🔴 Needs work"), t("🟠 Moyen", "🟠 Fair"), t("🟢 Maîtrisé", "🟢 Mastered")]
+TOUS = ent.METIERS[0]  # « Tous » / « All »
+
+st.title(t("🎤 Questions d'entretien", "🎤 Interview questions"))
+st.caption(t("Entraîne-toi à répondre **à voix haute** avant d'ouvrir le corrigé, puis note-toi honnêtement. "
+             "Les corrigés donnent une structure : adapte-les à ton parcours.",
+             "Practise answering **out loud** before opening the model answer, then grade yourself honestly. "
+             "The model answers give a structure: adapt them to your own background."))
+
+data = prog.load()
+with st.sidebar:
+    metier = st.selectbox(t("Métier visé", "Target role"), ent.METIERS)
+    types = st.multiselect("Type", ent.TYPES, default=ent.TYPES)
+    seulement = st.checkbox(t("Masquer les questions maîtrisées", "Hide mastered questions"))
+
+selection = [q for q in ent.QUESTIONS
+             if (metier == TOUS or metier in q["metiers"] or TOUS in q["metiers"])
+             and q["type"] in types
+             and not (seulement and data["entretiens"].get(q["id"]) == 2)]
+
+notes = [data["entretiens"].get(q["id"]) for q in selection]
+c1, c2, c3 = st.columns(3)
+c1.metric("Questions", len(selection))
+c2.metric(t("Maîtrisées", "Mastered"), sum(n == 2 for n in notes))
+c3.metric(t("Pas encore notées", "Not graded yet"), sum(n is None for n in notes))
+
+
+def save_note(qid, key):
+    value = st.session_state[key]
+    if value is not None:
+        data["entretiens"][qid] = value
+        prog.save(data)
+
+
+if selection and st.button(t("🎲 Simulation : une question au hasard", "🎲 Mock interview: a random question")):
+    st.session_state["ent_tirage"] = random.choice(selection)["id"]
+tirage = st.session_state.get("ent_tirage")
+
+for q in selection:
+    note = data["entretiens"].get(q["id"])
+    label = f"{NOTES[note][:1] if note is not None else '⚪'} [{q['type']}] {q['question']}"
+    with st.expander(label, expanded=q["id"] == tirage):
+        st.caption(t("Métiers : ", "Roles: ") + ", ".join(q["metiers"]))
+        if st.toggle(t("Afficher le corrigé", "Show the model answer"), key=f"show_{q['id']}"):
+            st.markdown(q["corrige"])
+        key = f"note_{q['id']}"
+        st.radio(t("Comment t'en es-tu sorti ?", "How did you do?"), [0, 1, 2], format_func=NOTES.__getitem__,
+                 index=note, horizontal=True, key=key, on_change=save_note, args=(q["id"], key))
