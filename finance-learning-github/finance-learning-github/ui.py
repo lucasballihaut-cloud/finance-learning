@@ -326,7 +326,69 @@ def widget_courbe_commodity():
                  f"{-(u - y):+.1%} per year. Raise the convenience yield to simulate a tight market."))
 
 
-WIDGETS = {"courbe_commodity": widget_courbe_commodity, "dcf": widget_dcf, "strategies": widget_strategies, "black_scholes": widget_black_scholes, "binomial": widget_binomial,
+def widget_surapprentissage():
+    """Surapprentissage : ajuster des polynômes de degré croissant sur des données bruitées."""
+    import numpy as np
+    st.markdown(t("#### 🧪 À toi de jouer : voir le surapprentissage", "#### 🧪 Your turn: see overfitting"))
+    c1, c2, c3 = st.columns(3)
+    degree = c1.slider(t("Degré du polynôme (complexité)", "Polynomial degree (complexity)"), 1, 15, 3, key="ml_deg")
+    n_train = c2.slider(t("Points d'entraînement", "Training points"), 10, 100, 20, 5, key="ml_n")
+    noise = c3.slider(t("Bruit", "Noise"), 0.0, 1.0, 0.3, 0.05, key="ml_noise")
+    rng = np.random.default_rng(7)
+
+    def truth(x):
+        return np.sin(2 * np.pi * x)
+
+    x_tr = np.sort(rng.uniform(0, 1, n_train))
+    y_tr = truth(x_tr) + rng.normal(0, noise, n_train)
+    x_te = rng.uniform(0, 1, 300)
+    y_te = truth(x_te) + rng.normal(0, noise, 300)
+
+    def mse_for(d):
+        poly = np.polynomial.Polynomial.fit(x_tr, y_tr, d)
+        return float(np.mean((poly(x_tr) - y_tr) ** 2)), float(np.mean((poly(x_te) - y_te) ** 2)), poly
+
+    mse_tr, mse_te, poly = mse_for(degree)
+    m1, m2, m3 = st.columns(3)
+    m1.metric(t("Erreur d'entraînement (MSE)", "Training error (MSE)"), f"{mse_tr:.3f}")
+    m2.metric(t("Erreur de test (MSE)", "Test error (MSE)"), f"{mse_te:.3f}")
+    m3.metric(t("Bruit irréductible", "Irreducible noise"), f"{noise ** 2:.3f}")
+
+    import altair as alt
+    grid = np.linspace(0, 1, 200)
+    fit_name, truth_name, pts_name = t("Modèle ajusté", "Fitted model"), t("Vraie relation", "True relationship"), \
+        t("Points d'entraînement", "Training points")
+    lines = pd.DataFrame({"x": np.concatenate([grid, grid]),
+                          "y": np.concatenate([np.clip(poly(grid), -2.5, 2.5), truth(grid)]),
+                          "s": [fit_name] * len(grid) + [truth_name] * len(grid)})
+    colors = alt.Scale(domain=[fit_name, truth_name, pts_name], range=["#C0504D", "#4472C4", "#333333"])
+    chart = (alt.Chart(lines).mark_line(strokeWidth=2.5).encode(
+                 x=alt.X("x:Q", title="x"), y=alt.Y("y:Q", title="y", scale=alt.Scale(domain=[-2.5, 2.5])),
+                 color=alt.Color("s:N", scale=colors, legend=alt.Legend(orient="bottom", title=None)))
+             + alt.Chart(pd.DataFrame({"x": x_tr, "y": y_tr, "s": pts_name})).mark_circle(size=45).encode(
+                 x="x:Q", y="y:Q", color=alt.Color("s:N", scale=colors)))
+    st.altair_chart(chart.properties(height=320), width="stretch")
+
+    errs = [mse_for(d)[:2] for d in range(1, 16)]
+    st.markdown(t("**Erreur selon la complexité**", "**Error versus complexity**"))
+    tr_name, te_name = t("Entraînement", "Training"), "Test"
+    err_df = pd.DataFrame({"deg": list(range(1, 16)) * 2,
+                           "mse": [e[0] for e in errs] + [e[1] for e in errs],
+                           "s": [tr_name] * 15 + [te_name] * 15})
+    err_chart = alt.Chart(err_df).mark_line(point=True, strokeWidth=2.5).encode(
+        x=alt.X("deg:Q", title=t("Degré du polynôme", "Polynomial degree"), scale=alt.Scale(domain=[1, 15])),
+        y=alt.Y("mse:Q", title=t("Erreur (MSE, échelle log)", "Error (MSE, log scale)"), scale=alt.Scale(type="log")),
+        color=alt.Color("s:N", scale=alt.Scale(domain=[tr_name, te_name], range=["#4472C4", "#C0504D"]),
+                        legend=alt.Legend(orient="bottom", title=None)))
+    st.altair_chart(err_chart.properties(height=280), width="stretch")
+    best = 1 + min(range(15), key=lambda i: errs[i][1])
+    st.caption(t(f"Meilleur degré en test : {best}. Au-delà, le modèle apprend le bruit : l'erreur d'entraînement baisse "
+                 "mais l'erreur de test remonte. Avec plus de points ou moins de bruit, on peut se permettre un modèle plus complexe.",
+                 f"Best degree on the test set: {best}. Beyond that, the model learns the noise: training error falls but "
+                 "test error rises. With more points or less noise, a more complex model becomes affordable."))
+
+
+WIDGETS = {"surapprentissage": widget_surapprentissage, "courbe_commodity": widget_courbe_commodity, "dcf": widget_dcf, "strategies": widget_strategies, "black_scholes": widget_black_scholes, "binomial": widget_binomial,
            "var": widget_var, "capital_garanti": widget_capital_garanti,
            "autocall": widget_autocall, "barrieres": widget_barrieres}
 

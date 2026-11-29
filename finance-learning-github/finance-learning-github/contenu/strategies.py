@@ -11,7 +11,7 @@ CATEGORIES = {"haussiere": "📈 Haussières", "baissiere": "📉 Baissières", 
 INTRO = r"""
 Les 30 stratégies classiques sur options, rangées selon la **vue de marché** : haussière, baissière ou neutre
 (pari sur le calme ou, au contraire, sur un grand mouvement). Pour chacune : construction, gain maximal, perte
-maximale, points morts, grecques, un exemple chiffré et le simulateur pour voir le P&L.
+maximale, points morts, grecques, un exemple chiffré, le graphique du payoff et ceux des grecques.
 
 **Tableau de primes utilisé dans tous les exemples** (spot $100$, échéance 3 mois, taux nuls) :
 
@@ -21,6 +21,8 @@ maximale, points morts, grecques, un exemple chiffré et le simulateur pour voir
 | Put | 0,6 | 2 | 4 | 6 | 9 | 12,5 | 20,8 |
 
 Pour les spreads calendaires : call et put 100 à 6 mois à $8{,}5$ ; put 95 et call 105 à 6 mois à $6$.
+
+Ces primes correspondent (à quelques centimes près) aux prix Black-Scholes avec une volatilité de 30 % : ce sont ces prix exacts qu'utilisent les tableaux et les graphiques des fiches.
 """
 
 
@@ -232,7 +234,7 @@ FICHES = {
         r"Vente d'un call à échéance courte et achat d'un call de même strike à échéance plus longue.",
         "Atteint si l'action est au strike à l'échéance courte (dépend de la volatilité à ce moment).",
         "Environ le coût net (si l'action s'éloigne beaucoup du strike).",
-        "Deux points morts autour du strike, qui dépendent de la volatilité (voir le simulateur).",
+        "Deux points morts autour du strike, qui dépendent de la volatilité (voir le graphique).",
         "Δ ≈ 0 · Γ − · Vega + · Θ +",
         r"Call 100 à 3 mois vendu $6$, call 100 à 6 mois acheté $8{,}5$ : coût $2{,}5$. Si l'action est à $100$ dans 3 mois, "
         r"le call long vaut encore environ $6$ : gain d'environ $3{,}5$.",

@@ -14,7 +14,13 @@ st.caption(t("En entretien, on juge surtout le raisonnement : réfléchis à voi
              "sanity-check the order of magnitude. Try without the hint first!"))
 
 data = prog.load()
-niveaux = st.sidebar.multiselect(t("Niveau", "Level"), bt.NIVEAUX, default=bt.NIVEAUX)
+# Thèmes et niveaux identifiés par leur position : le filtre survit au changement de langue
+theme = st.pills(t("Thème", "Theme"), [0, 1], format_func=lambda i: ["🔢 ", "🧩 "][i] + bt.THEMES[i],
+                 selection_mode="multi", default=[0, 1], key="bt_themes")
+niveaux_idx = st.sidebar.multiselect(t("Niveau", "Level"), [0, 1, 2], format_func=bt.NIVEAUX.__getitem__,
+                                     default=[0, 1, 2], key="bt_niveaux")
+themes = [bt.THEMES[i] for i in theme]
+niveaux = [bt.NIVEAUX[i] for i in niveaux_idx]
 resolus = sum(bool(data["brainteasers"].get(b["id"])) for b in BRAINTEASERS)
 st.progress(resolus / len(BRAINTEASERS), text=t(f"Résolus : {resolus} / {len(BRAINTEASERS)}",
                                                 f"Solved: {resolus} / {len(BRAINTEASERS)}"))
@@ -26,11 +32,11 @@ def save_solved(bid, key):
 
 
 for b in BRAINTEASERS:
-    if b["niveau"] not in niveaux:
+    if b["niveau"] not in niveaux or b["theme"] not in themes:
         continue
     with st.container(border=True):
         done = bool(data["brainteasers"].get(b["id"]))
-        st.markdown(f"#### {'✅' if done else '❓'} {b['titre']}  ·  *{b['niveau']}*")
+        st.markdown(f"#### {'✅' if done else '❓'} {b['titre']}  ·  *{b['niveau']} · {b['theme']}*")
         st.markdown(b["enonce"])
         c1, c2, c3 = st.columns(3)
         show_hint = c1.toggle(t("💡 Indice", "💡 Hint"), key=f"hint_{b['id']}")

@@ -1,5 +1,6 @@
 import random
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -19,9 +20,37 @@ def num(x, d=2):
     return s.replace(".", ",") if lang() == "fr" else s
 
 
+def calendar_of(sid):
+    return any(leg[3] == "T2" for leg in eng.STRATS[sid]["jambes"])
+
+
+@st.cache_data(show_spinner=False)
+def chart_data(sid):
+    return eng.chart_data(sid)
+
+
+BLEU, ROUGE = "#4472C4", "#C0504D"
+
+
+def line_chart(xs, series, title, y_title, single=False):
+    """Graphique fixe (sans zoom ni déplacement) : une ou deux courbes et l'axe zéro."""
+    rows = [{"Spot": x, "Série": name, "Valeur": v} for name, vals in series.items() for x, v in zip(xs, vals)]
+    df = pd.DataFrame(rows)
+    names = list(series)
+    colors = [BLEU] if single else [BLEU, ROUGE]
+    lines = alt.Chart(df).mark_line(strokeWidth=2.5).encode(
+        x=alt.X("Spot:Q", title=t("Cours du sous-jacent à l'échéance", "Underlying price"), scale=alt.Scale(domain=[min(xs), max(xs)])),
+        y=alt.Y("Valeur:Q", title=y_title),
+        color=alt.Color("Série:N", scale=alt.Scale(domain=names, range=colors),
+                        legend=None if single else alt.Legend(orient="bottom", title=None, labelLimit=0)),
+    )
+    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="#888", strokeWidth=1).encode(y="y:Q")
+    return (zero + lines).properties(title=title, height=230 if single else 340)
+
+
 st.title(t("♟️ Stratégies de trading", "♟️ Trading strategies"))
-st.caption(t("30 stratégies d'options classées par vue de marché, avec fiche, exemple chiffré et simulateur.",
-             "30 option strategies grouped by market view, each with a sheet, a worked example and a simulator."))
+st.caption(t("30 stratégies d'options classées par vue de marché, avec fiche, exemple chiffré, graphique de payoff et grecques.",
+             "30 option strategies grouped by market view, each with a sheet, a worked example, a payoff chart and the Greeks."))
 with st.expander(t("ℹ️ Comment lire les fiches (et tableau des primes des exemples)",
                    "ℹ️ How to read the sheets (and premium table for the examples)")):
     st.markdown(c.INTRO)
@@ -34,7 +63,7 @@ st.progress(len(maitrisees) / len(IDS), text=t(f"Stratégies maîtrisées : {len
 tab_fiche, tab_recap, tab_quiz = st.tabs([t("📋 Fiches", "📋 Sheets"), t("📊 Tableau récapitulatif", "📊 Summary table"),
                                           "✅ Quiz"])
 
-# ======================================================================== Fiches + simulateur
+# ======================================================================== Fiches + graphiques fixes
 with tab_fiche:
     cat = st.pills(t("Vue de marché", "Market view"), eng.CATEGORIES, format_func=c.CATEGORIES.get,
                    default=st.session_state.get("strat_cat", eng.HAUSSE), key="strat_cat_pills")
@@ -58,59 +87,34 @@ with tab_fiche:
     st.info(t("**Exemple** : ", "**Example**: ") + f["exemple"])
     st.success(t("**À retenir** : ", "**Key point**: ") + f["a_retenir"])
 
-    # ---------------- Simulateur
-    with st.container(border=True):
-        st.markdown(t("#### 🧪 Simulateur : P&L de la stratégie", "#### 🧪 Simulator: strategy P&L"))
-        spec = eng.STRATS[sid]
-        calendar = any(leg[3] == "T2" for leg in spec["jambes"])
-        c1, c2, c3 = st.columns(3)
-        sigma = c1.slider(t("Volatilité implicite (%)", "Implied volatility (%)"), 5, 80, 30, 1, key="strat_vol") / 100
-        months = c1.slider(t("Échéance (mois)", "Expiry (months)"), 1, 12, 3, 1, key="strat_T") / 12
-        t2 = 2 * months
-        if calendar:
-            c1.caption(t(f"Options longues : échéance {round(t2 * 12)} mois.", f"Long-dated options: {round(t2 * 12)}-month expiry."))
-        keys = sorted(spec["strikes"])
-        strikes = {}
-        for i, k in enumerate(keys):
-            col = c2 if i % 2 == 0 else c3
-            strikes[k] = col.number_input(f"{k}", 50, 200, spec["strikes"][k], 5, key=f"strat_{sid}_{k}")
-        if any(strikes[keys[i]] >= strikes[keys[i + 1]] for i in range(len(keys) - 1)):
-            st.error(t("Les strikes doivent être croissants : " + " < ".join(keys) + ".",
-                       "Strikes must be increasing: " + " < ".join(keys) + "."))
-        else:
-            spot = 100.0
-            legs = eng.legs_with_prices(sid, strikes, spot, sigma, months, t2)
-            rows = []
-            for leg in legs:
-                sens = t("Achat", "Buy") if leg["qte"] > 0 else t("Vente", "Sell")
-                ech = "—" if leg["type"] == "stock" else (t("courte", "short") if leg["echeance"] == "T1" else t("longue", "long"))
-                rows.append({t("Sens", "Side"): sens, t("Quantité", "Quantity"): abs(leg["qte"]),
-                             "Instrument": LABELS[leg["type"]], "Strike": leg["K"] if leg["K"] else "—",
-                             t("Échéance", "Expiry"): ech, t("Prix unitaire", "Unit price"): round(leg["prime"], 2)})
-            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-            net = eng.net_premium(legs)
-            st.markdown(t(f"**Prime nette des options** : {'payée' if net > 0 else 'encaissée'} {num(abs(net))} "
-                          "(prix Black-Scholes, spot 100, taux nuls).",
-                          f"**Net option premium**: {'paid' if net > 0 else 'received'} {num(abs(net))} "
-                          "(Black-Scholes prices, spot 100, zero rates)."))
-            g, l, be, _, _ = eng.profile(legs, spot, sigma, months, t2)
-            xs = [50 + i * 0.5 for i in range(201)]
-            label_exp = t("P&L à l'échéance", "P&L at expiry") if not calendar else t("P&L à l'échéance courte", "P&L at short expiry")
-            label_now = t("P&L aujourd'hui", "P&L today")
-            chart = pd.DataFrame({
-                "Spot": xs,
-                label_exp: [eng.pnl(legs, x, spot, sigma, months, t2) for x in xs],
-                label_now: [eng.pnl(legs, x, spot, sigma, months, t2, horizon=0.0) for x in xs],
-            }).set_index("Spot")
-            st.line_chart(chart, x_label=t("Spot du sous-jacent", "Underlying spot"), y_label="P&L")
-            m1, m2, m3 = st.columns(3)
-            m1.metric(t("Gain maximal", "Maximum gain"), t("illimité", "unlimited") if g is None else num(g))
-            m2.metric(t("Perte maximale", "Maximum loss"), t("illimitée", "unlimited") if l is None else num(l))
-            m3.metric(t("Point(s) mort(s)", "Breakeven(s)"), " · ".join(num(x, 1) for x in be) or t("aucun", "none"))
-            st.caption(t("Modifie la volatilité, l'échéance et les strikes pour voir le profil se déformer. "
-                         "La courbe « aujourd'hui » montre la valeur avant l'échéance (la valeur temps adoucit le profil).",
-                         "Change the volatility, expiry and strikes to see the profile change. "
-                         "The \"today\" curve shows the value before expiry (time value smooths the profile)."))
+    # ---------------- Tableau des jambes et graphiques fixes
+    d = chart_data(sid)
+    rows = []
+    for leg in d["legs"]:
+        rows.append({t("Achat / vente", "Buy / sell"): (t("Achat", "Buy") if leg["qte"] > 0 else t("Vente", "Sell")) + f" {abs(leg['qte'])}",
+                     "Strike": num(leg["K"], 0) if leg["K"] else "—",
+                     "Type": LABELS[leg["type"]] + ("" if leg["type"] == "stock" or not calendar_of(sid) else
+                                                    (t(" (3 mois)", " (3 months)") if leg["echeance"] == "T1" else t(" (6 mois)", " (6 months)"))),
+                     t("Prix", "Price"): num(leg["prime"])})
+    net = eng.net_premium(d["legs"])
+    rows.append({t("Achat / vente", "Buy / sell"): t("**Débit net**", "**Net debit**") if net > 0 else t("**Crédit net**", "**Net credit**"),
+                 "Strike": "", "Type": "", t("Prix", "Price"): num(abs(net))})
+    st.table(pd.DataFrame(rows).set_index(t("Achat / vente", "Buy / sell")))
+    st.caption(t("Prix Black-Scholes : spot 100, volatilité 30 %, échéance 3 mois, taux nuls. Hors sous-jacent pour le débit / crédit.",
+                 "Black-Scholes prices: spot 100, 30% volatility, 3-month expiry, zero rates. Debit / credit excludes the stock."))
+
+    st.altair_chart(line_chart(d["x"], {t("Payoff à l'échéance", "Payoff at expiry"): d["payoff"],
+                                        t("P&L théorique (30 jours avant l'échéance)", "Theoretical P&L (30 days to expiry)"): d["pnl30"]},
+                               f"{f['nom']}", "P&L"), width="stretch")
+    st.markdown(t("##### Les grecques de la position", "##### The position's Greeks"))
+    for g, titre in [("delta", "Delta"), ("gamma", "Gamma"), ("vega", "Vega"), ("theta", "Theta")]:
+        left, right = st.columns(2)
+        left.altair_chart(line_chart(d["x"], {titre: d["g30"][g]}, f"{titre} — " + t("30 jours avant l'échéance", "30 days to expiry"),
+                                     titre, single=True), width="stretch")
+        right.altair_chart(line_chart(d["x"], {titre: d["g3"][g]}, f"{titre} — " + t("3 jours avant l'échéance", "3 days to expiry"),
+                                      titre, single=True), width="stretch")
+    st.caption(t("Vega pour +1 point de volatilité, theta par jour. Pour les calendars, « l'échéance » est celle des options courtes.",
+                 "Vega per +1 vol point, theta per day. For calendars, \"expiry\" means the short-dated options' expiry."))
 
     deja = sid in maitrisees
     if st.button(t("↩️ Ne plus marquer comme maîtrisée", "↩️ Unmark as mastered") if deja

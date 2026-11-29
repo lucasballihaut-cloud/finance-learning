@@ -33,8 +33,10 @@ def test_entretiens_brainteasers():
     fr, en = part("brainteasers", "fr"), part("brainteasers", "en")
     niv = dict(zip(fr.NIVEAUX, en.NIVEAUX))
     assert [b["id"] for b in fr.BRAINTEASERS] == [b["id"] for b in en.BRAINTEASERS]
+    th = dict(zip(fr.THEMES, en.THEMES))
     for a, b in zip(fr.BRAINTEASERS, en.BRAINTEASERS):
-        assert niv[a["niveau"]] == b["niveau"]
+        assert niv[a["niveau"]] == b["niveau"] and th[a["theme"]] == b["theme"], a["id"]
+    assert sum(b["theme"] == fr.THEMES[1] for b in fr.BRAINTEASERS) >= 20
 
 
 def test_lexique():

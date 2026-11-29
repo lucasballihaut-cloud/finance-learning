@@ -6,7 +6,7 @@ CATEGORIES = {"haussiere": "📈 Bullish", "baissiere": "📉 Bearish", "neutre"
 INTRO = r"""
 The 30 classic option strategies, grouped by **market view**: bullish, bearish or neutral (a bet on a quiet
 market or, on the contrary, on a big move). For each one: construction, maximum gain, maximum loss, breakevens,
-Greeks, a worked example and the simulator to see the P&L.
+Greeks, a worked example, the payoff chart and the Greek charts.
 
 **Premium table used in every example** (spot $100$, 3-month expiry, zero rates):
 
@@ -16,6 +16,8 @@ Greeks, a worked example and the simulator to see the P&L.
 | Put | 0.6 | 2 | 4 | 6 | 9 | 12.5 | 20.8 |
 
 For calendar spreads: 6-month 100 call and put at $8.5$; 6-month 95 put and 105 call at $6$.
+
+These premiums match (to within a few cents) Black-Scholes prices with 30% volatility: the sheets' tables and charts use those exact prices.
 """
 
 
@@ -227,7 +229,7 @@ FICHES = {
         r"Sell a short-dated call and buy a longer-dated call with the same strike.",
         "Reached if the stock is at the strike at the short expiry (depends on volatility at that time).",
         "About the net cost (if the stock moves far from the strike).",
-        "Two breakevens around the strike, which depend on volatility (see the simulator).",
+        "Two breakevens around the strike, which depend on volatility (see the chart).",
         "Δ ≈ 0 · Γ − · Vega + · Θ +",
         r"3-month 100 call sold at $6$, 6-month 100 call bought at $8.5$: cost $2.5$. If the stock is at $100$ in 3 months, "
         r"the long call is still worth about $6$: a gain of about $3.5$.",

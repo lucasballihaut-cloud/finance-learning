@@ -110,3 +110,55 @@ def profile(legs, spot, sigma, t1, t2, r=0.0, s_max=300.0, n=1201):
 def net_premium(legs):
     """Coût net des options à l'ouverture (> 0 : on paie, < 0 : on encaisse), hors sous-jacent."""
     return sum(l["qte"] * l["prime"] for l in legs if l["type"] != "stock")
+
+
+# ---------------------------------------------------------------- graphiques fixes des fiches
+# Paramètres communs à toutes les fiches : spot 100, volatilité 30 %, échéance 3 mois, taux nuls
+# (les calendars ont des options longues à 6 mois). Les graphiques montrent le payoff à l'échéance
+# et le P&L théorique à 30 jours de l'échéance, puis les grecques à 30 jours et à 3 jours.
+SPOT, VOL, T1, T2 = 100.0, 0.30, 0.25, 0.5
+JOUR = 1 / 365
+
+
+def default_legs(sid):
+    return legs_with_prices(sid, STRATS[sid]["strikes"], SPOT, VOL, T1, T2)
+
+
+def value(legs, s, sigma, h):
+    """Valeur de marché de la position (hors coût d'entrée) quand le spot vaut s, au temps h après l'ouverture."""
+    total = 0.0
+    for leg in legs:
+        if leg["type"] == "stock":
+            total += leg["qte"] * s
+            continue
+        remaining = (T1 if leg["echeance"] == "T1" else T2) - h
+        total += leg["qte"] * premium(leg["type"], leg["K"], max(remaining, 0.0), max(s, 0.01), sigma)
+    return total
+
+
+def greeks_curve(legs, xs, days_left):
+    """Delta, gamma, vega (par point de vol) et theta (par jour) de la position, avec `days_left` jours avant T1."""
+    h = T1 - days_left * JOUR
+    ds = 0.5
+    out = {"delta": [], "gamma": [], "vega": [], "theta": []}
+    for x in xs:
+        up, mid, down = value(legs, x + ds, VOL, h), value(legs, x, VOL, h), value(legs, x - ds, VOL, h)
+        out["delta"].append((up - down) / (2 * ds))
+        out["gamma"].append((up - 2 * mid + down) / ds ** 2)
+        out["vega"].append((value(legs, x, VOL + 0.005, h) - value(legs, x, VOL - 0.005, h)))
+        out["theta"].append(value(legs, x, VOL, h + JOUR) - mid)
+    return out
+
+
+def chart_data(sid, lo=70.0, hi=130.0, n=121):
+    """Données des graphiques fixes d'une fiche (payoff, P&L à 30 jours, grecques à 30 et 3 jours)."""
+    legs = default_legs(sid)
+    xs = [lo + (hi - lo) * i / (n - 1) for i in range(n)]
+    return {
+        "legs": legs,
+        "x": xs,
+        "payoff": [pnl(legs, x, SPOT, VOL, T1, T2) for x in xs],
+        "pnl30": [pnl(legs, x, SPOT, VOL, T1, T2, horizon=T1 - 30 * JOUR) for x in xs],
+        "g30": greeks_curve(legs, xs, 30),
+        "g3": greeks_curve(legs, xs, 3),
+    }
