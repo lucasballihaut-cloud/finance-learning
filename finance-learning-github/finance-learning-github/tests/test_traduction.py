@@ -28,8 +28,11 @@ def test_entretiens_brainteasers():
     m = dict(zip(fr.METIERS, en.METIERS))
     ty = dict(zip(fr.TYPES, en.TYPES))
     assert [q["id"] for q in fr.QUESTIONS] == [q["id"] for q in en.QUESTIONS]
+    th = dict(zip(fr.THEMES, en.THEMES))
     for a, b in zip(fr.QUESTIONS, en.QUESTIONS):
         assert ty[a["type"]] == b["type"] and [m[x] for x in a["metiers"]] == b["metiers"], a["id"]
+        assert th[a["theme"]] == b["theme"], a["id"]
+    assert len(fr.QUESTIONS) >= 100
     fr, en = part("brainteasers", "fr"), part("brainteasers", "en")
     niv = dict(zip(fr.NIVEAUX, en.NIVEAUX))
     assert [b["id"] for b in fr.BRAINTEASERS] == [b["id"] for b in en.BRAINTEASERS]

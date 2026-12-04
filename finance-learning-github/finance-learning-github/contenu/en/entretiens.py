@@ -215,4 +215,50 @@ discount. The standard error decreases as $1/\sqrt N$. Variance reduction: **ant
 $-Z$), a **control variate** (a similar product with a known price, e.g. the underlying or a European option),
 importance sampling.
 """},
+    {"id": "ent-t11", "type": "Technical", "metiers": ["Structuring", "Trading", "Quant"],
+     "question": "With a worst-of call, are you long or short correlation?",
+     "corrige": r"""
+**Short answer: the buyer of a worst-of call is long correlation.**
+
+**The product.** A worst-of call is written on the **worst performer** of a basket:
+$\text{payoff} = \max\big(\min_i \tfrac{S_T^i}{S_0^i} - K,\ 0\big)$. To make money, **every** stock has to rise.
+
+**The reasoning.**
+- **High correlation**: the stocks move together and the worst one stays close to the others. The worst-of call looks
+  like a call on a single stock: it is expensive.
+- **Low correlation**: the stocks disperse and there is almost always a laggard dragging the payoff down. The call is
+  worth less.
+- The price **rises with correlation**: the buyer is **long correlation**, the seller (often the bank) is short.
+
+**Orders of magnitude.** At correlation 1 (and equal volatilities), it is worth the vanilla call on one stock. That is
+its maximum value. The lower the correlation, the cheaper it gets: this is why these calls fund high-participation
+products.
+
+**Compare (often the follow-up question):**
+
+| Option | Correlation exposure |
+|---|---|
+| Worst-of call | **Long** |
+| Worst-of put | **Short**: a single stock falling is enough, which is more likely when correlation is low |
+| Best-of call | **Short**: the more the stocks disperse, the higher the best one goes |
+| Basket call | **Long**: correlation increases the basket's volatility |
+
+**Link with worst-of autocalls.** There the investor is **short a worst-of put**. So the investor is **long
+correlation** and the bank is **short correlation**: this is why equity exotics desks carry significant correlation risk.
+
+**To stand out in the interview:** point out that a fall in correlation rarely happens on its own. In a crash,
+correlations **rise**, which helps the worst-of call holder but pushes the stocks down.
+"""},
 ]
+
+
+# ---------------------------------------------------------------- Thèmes et questions supplémentaires
+THEMES = ['Behavioural', 'Derivatives and linear products', 'Options and pricing', 'Option strategies', 'Volatility and Greeks', 'Rates and bonds', 'Structured products', 'Markets, macro and news', 'Risk and regulation', 'Asset management', 'Quant and programming']
+_THEME_EXISTANTES = {'ent-b01': 0, 'ent-b02': 0, 'ent-b03': 0, 'ent-b04': 0, 'ent-b05': 0, 'ent-b06': 0, 'ent-b07': 0, 'ent-t01': 1, 'ent-t02': 2, 'ent-t03': 4, 'ent-t04': 2, 'ent-t05': 6, 'ent-t06': 6, 'ent-t07': 5, 'ent-t08': 8, 'ent-t09': 9, 'ent-t10': 9, 'ent-m01': 7, 'ent-m02': 5, 'ent-r01': 8, 'ent-q01': 10, 'ent-q02': 10, 'ent-q03': 10, 'ent-t11': 6}
+for _q in QUESTIONS:
+    _q["theme"] = THEMES[_THEME_EXISTANTES[_q["id"]]]
+
+from contenu.en.entretiens_suite import QUESTIONS_SUITE as _SUITE  # noqa: E402  (questions tirées du document d'entretiens)
+
+for _q in _SUITE:
+    QUESTIONS.append(dict(_q, theme=THEMES[_q["theme"]]))

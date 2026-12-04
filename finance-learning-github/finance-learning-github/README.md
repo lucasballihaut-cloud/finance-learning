@@ -54,6 +54,8 @@ numériques des quiz, la correction et la sauvegarde de la progression.
 | `quiz_engine.py` | Correction des réponses |
 | `progression.py` | Sauvegarde dans `data/progression.json` |
 | `calcul.py` | Générateur d'exercices de calcul mental |
+| `vues/11_Risques.py` | Onglet Risques : risque de marché, gestion des risques, calculateurs, formulaire |
+| `contenu/entretiens_suite.py` | Questions d'entretien issues du document PDF (réponses corrigées et complétées) |
 | `strategies.py` | Moteur des 30 stratégies d'options (jambes, P&L, gain et perte max) ; fiches dans `contenu/strategies.py` |
 | `ui.py` | Éléments d'interface partagés (sélecteur de module, calculateurs) |
 | `tests/` | Tests automatiques (pytest) |

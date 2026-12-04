@@ -25,6 +25,7 @@ PAGES = {
         st.Page("vues/3_Flashcards.py", title="Flashcards", icon="🃏"),
         st.Page("vues/2_Quiz.py", title="Quiz", icon="✅"),
         st.Page("vues/10_Strategies.py", title=t("Stratégies de trading", "Trading strategies"), icon="♟️"),
+        st.Page("vues/11_Risques.py", title=t("Risques", "Risk"), icon="⚠️"),
     ],
     t("Préparation entretien", "Interview prep"): [
         st.Page("vues/9_Culture_generale.py", title=t("Culture générale", "General knowledge"), icon="🌍"),

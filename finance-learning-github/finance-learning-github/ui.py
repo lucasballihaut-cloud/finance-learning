@@ -388,7 +388,262 @@ def widget_surapprentissage():
                  "test error rises. With more points or less noise, a more complex model becomes affordable."))
 
 
-WIDGETS = {"surapprentissage": widget_surapprentissage, "courbe_commodity": widget_courbe_commodity, "dcf": widget_dcf, "strategies": widget_strategies, "black_scholes": widget_black_scholes, "binomial": widget_binomial,
+def widget_perte_attendue():
+    st.markdown(t("#### 🧪 À toi de jouer : perte attendue d'un crédit", "#### 🧪 Your turn: expected loss on a loan"))
+    c1, c2, c3 = st.columns(3)
+    drawn = c1.number_input(t("Montant tiré (€)", "Drawn amount (€)"), value=600_000.0, min_value=0.0, step=50_000.0, key="el_drawn")
+    undrawn = c1.number_input(t("Montant non tiré (€)", "Undrawn amount (€)"), value=400_000.0, min_value=0.0, step=50_000.0, key="el_undrawn")
+    ccf = c2.slider(t("Facteur de conversion CCF (%)", "Credit conversion factor CCF (%)"), 0, 100, 50, 5, key="el_ccf") / 100
+    pd_ = c2.slider("PD (%)", 0.03, 20.0, 2.0, 0.01, key="el_pd") / 100
+    lgd = c3.slider("LGD (%)", 0, 100, 45, 5, key="el_lgd") / 100
+    ead = formules.ead_credit_line(drawn, undrawn, ccf)
+    el = formules.expected_loss(pd_, lgd, ead)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("EAD", money(ead))
+    m2.metric(t("Perte attendue", "Expected loss"), money(el))
+    m3.metric(t("En % de l'EAD", "As % of EAD"), f"{el / ead:.2%}" if ead else "—")
+    st.caption(t("C'est le coût moyen du risque : la marge du prêt doit au moins le couvrir, en plus du coût du capital.",
+                 "This is the average cost of risk: the loan's margin must at least cover it, on top of the cost of capital."))
+
+
+def widget_capital_irb():
+    st.markdown(t("#### 🧪 À toi de jouer : capital réglementaire (formule IRB de Bâle)",
+                  "#### 🧪 Your turn: regulatory capital (Basel IRB formula)"))
+    c1, c2, c3 = st.columns(3)
+    pd_ = c1.slider("PD (%)", 0.03, 20.0, 1.0, 0.01, key="irb_pd") / 100
+    lgd = c2.slider("LGD (%)", 5, 100, 45, 5, key="irb_lgd") / 100
+    mat = c3.slider(t("Maturité (années)", "Maturity (years)"), 1.0, 5.0, 2.5, 0.5, key="irb_m")
+    ead = c1.number_input(t("Exposition EAD (M€)", "Exposure EAD (€m)"), value=10.0, min_value=0.1, step=1.0, key="irb_ead")
+    k, rw, r = formules.irb_capital(pd_, lgd, mat)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(t("Corrélation R", "Correlation R"), f"{r:.1%}")
+    m2.metric(t("Capital K (par € exposé)", "Capital K (per € exposed)"), f"{k:.2%}")
+    m3.metric(t("Pondération RWA", "Risk weight"), f"{rw:.0%}")
+    m4.metric(t("RWA (M€)", "RWA (€m)"), f"{rw * ead:.2f}")
+    pds = [0.0005, 0.001, 0.0025, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2]
+    col = t("Pondération (%)", "Risk weight (%)")
+    st.bar_chart(pd.DataFrame({"PD": [f"{x:.2%}" for x in pds],
+                               col: [100 * formules.irb_capital(x, lgd, mat)[1] for x in pds]}).set_index("PD"),
+                 y_label=col)
+    st.caption(t("La pondération augmente avec la PD, puis ralentit : la perte attendue (provisionnée) prend une part croissante "
+                 "et la corrélation réglementaire baisse. Contrôle : PD 1 %, LGD 45 %, 2,5 ans donne 92 %, la valeur publiée par Bâle.",
+                 "The risk weight rises with PD, then slows down: the (provisioned) expected loss takes a growing share and the "
+                 "regulatory correlation falls. Check: PD 1%, LGD 45%, 2.5 years gives 92%, the value published by Basel."))
+
+
+def widget_lcr():
+    st.markdown(t("#### 🧪 À toi de jouer : ratio de liquidité LCR", "#### 🧪 Your turn: the LCR liquidity ratio"))
+    c1, c2, c3 = st.columns(3)
+    hqla = c1.number_input(t("Actifs liquides HQLA (Md€)", "Liquid assets HQLA (€bn)"), value=120.0, min_value=0.0, step=5.0, key="lcr_h")
+    out = c2.number_input(t("Sorties à 30 jours (Md€)", "30-day outflows (€bn)"), value=150.0, min_value=0.1, step=5.0, key="lcr_o")
+    inf = c3.number_input(t("Entrées à 30 jours (Md€)", "30-day inflows (€bn)"), value=60.0, min_value=0.0, step=5.0, key="lcr_i")
+    ratio = formules.lcr(hqla, out, inf)
+    m1, m2, m3 = st.columns(3)
+    m1.metric(t("Entrées retenues", "Inflows counted"), f"{min(inf, 0.75 * out):.1f}")
+    m2.metric(t("Sorties nettes", "Net outflows"), f"{out - min(inf, 0.75 * out):.1f}")
+    m3.metric("LCR", f"{ratio:.0%}", delta=t("conforme", "compliant") if ratio >= 1 else t("sous 100 %", "below 100%"),
+              delta_color="normal" if ratio >= 1 else "inverse")
+    st.caption(t("Les entrées sont plafonnées à 75 % des sorties : une banque doit toujours détenir des actifs liquides "
+                 "couvrant au moins un quart de ses sorties.",
+                 "Inflows are capped at 75% of outflows: a bank must always hold liquid assets covering at least a quarter of its outflows."))
+
+
+def widget_duration_gap():
+    st.markdown(t("#### 🧪 À toi de jouer : choc de taux sur le bilan d'une banque",
+                  "#### 🧪 Your turn: a rate shock on a bank's balance sheet"))
+    c1, c2, c3 = st.columns(3)
+    a = c1.number_input(t("Actifs (Md€)", "Assets (€bn)"), value=100.0, min_value=1.0, step=5.0, key="dg_a")
+    da = c1.slider(t("Duration des actifs", "Asset duration"), 0.0, 10.0, 5.0, 0.25, key="dg_da")
+    l = c2.number_input(t("Passifs (Md€)", "Liabilities (€bn)"), value=90.0, min_value=0.0, step=5.0, key="dg_l")
+    dl = c2.slider(t("Duration des passifs", "Liability duration"), 0.0, 10.0, 2.0, 0.25, key="dg_dl")
+    shock = c3.slider(t("Choc de taux (points de base)", "Rate shock (basis points)"), -300, 300, 100, 25, key="dg_dy") / 10_000
+    if l >= a:
+        st.error(t("Les passifs doivent être inférieurs aux actifs (fonds propres positifs).",
+                   "Liabilities must be smaller than assets (positive equity)."))
+        return
+    gap, d_eq = formules.duration_gap(a, da, l, dl, shock)
+    equity = a - l
+    m1, m2, m3 = st.columns(3)
+    m1.metric(t("Gap de duration", "Duration gap"), f"{gap:.2f}")
+    m2.metric(t("Δ valeur des fonds propres (Md€)", "Δ equity value (€bn)"), f"{d_eq:+.2f}")
+    m3.metric(t("En % des fonds propres", "As % of equity"), f"{d_eq / equity:+.1%}")
+    st.caption(t("Un gap positif (actifs plus longs que les passifs) fait perdre de la valeur quand les taux montent : "
+                 "c'est ce qui est arrivé à Silicon Valley Bank en 2022-2023.",
+                 "A positive gap (assets longer than liabilities) loses value when rates rise: this is what happened to "
+                 "Silicon Valley Bank in 2022-2023."))
+
+
+def widget_ratios_capital():
+    st.markdown(t("#### 🧪 À toi de jouer : ratios de solvabilité de Bâle III", "#### 🧪 Your turn: Basel III solvency ratios"))
+    c1, c2, c3 = st.columns(3)
+    cet1 = c1.number_input("CET1 (Md€)", value=12.0, min_value=0.0, step=0.5, key="cap_cet1")
+    at1 = c1.number_input(t("Additional Tier 1 (Md€)", "Additional Tier 1 (€bn)"), value=1.5, min_value=0.0, step=0.5, key="cap_at1")
+    t2 = c1.number_input(t("Tier 2 (Md€)", "Tier 2 (€bn)"), value=2.0, min_value=0.0, step=0.5, key="cap_t2")
+    rwa_c = c2.number_input(t("RWA crédit (Md€)", "Credit RWA (€bn)"), value=80.0, min_value=0.0, step=5.0, key="cap_rc")
+    rwa_m = c2.number_input(t("RWA marché (Md€)", "Market RWA (€bn)"), value=8.0, min_value=0.0, step=1.0, key="cap_rm")
+    rwa_o = c2.number_input(t("RWA opérationnel (Md€)", "Operational RWA (€bn)"), value=12.0, min_value=0.0, step=1.0, key="cap_ro")
+    expo = c3.number_input(t("Exposition de levier (Md€)", "Leverage exposure (€bn)"), value=350.0, min_value=1.0, step=10.0, key="cap_exp")
+    ccyb = c3.slider(t("Coussin contracyclique (%)", "Countercyclical buffer (%)"), 0.0, 2.5, 1.0, 0.25, key="cap_ccyb") / 100
+    gsib = c3.slider(t("Coussin systémique (%)", "Systemic buffer (%)"), 0.0, 3.5, 1.0, 0.5, key="cap_gsib") / 100
+    rwa = rwa_c + rwa_m + rwa_o
+    if rwa <= 0:
+        st.error(t("Les RWA doivent être positifs.", "RWA must be positive."))
+        return
+    req_cet1 = 0.045 + 0.025 + ccyb + gsib
+    rows = [
+        ("CET1", cet1 / rwa, req_cet1),
+        ("Tier 1", (cet1 + at1) / rwa, 0.06 + 0.025 + ccyb + gsib),
+        (t("Total des fonds propres", "Total capital"), (cet1 + at1 + t2) / rwa, 0.08 + 0.025 + ccyb + gsib),
+        (t("Levier (Tier 1 / exposition)", "Leverage (Tier 1 / exposure)"), (cet1 + at1) / expo, 0.03),
+    ]
+    col_r, col_m, col_s = t("Ratio", "Ratio"), t("Exigence (coussins inclus)", "Requirement (buffers included)"), t("Statut", "Status")
+    st.table(pd.DataFrame([{"": n, col_r: f"{v:.2%}", col_m: f"{m:.2%}", col_s: "✅" if v >= m else "❌"} for n, v, m in rows])
+             .set_index(""))
+    st.caption(t(f"RWA totaux : {rwa:.1f} Md€. Le pilier 2 (exigence propre à chaque banque, fixée par le superviseur) "
+                 "s'ajoute en pratique à ces minimums.",
+                 f"Total RWA: €{rwa:.1f}bn. In practice, Pillar 2 (a bank-specific requirement set by the supervisor) comes on "
+                 "top of these minimums."))
+
+
+def widget_brownien():
+    """Trajectoires browniennes, enveloppe ±2√t et vérification du principe de réflexion."""
+    import altair as alt
+    import numpy as np
+    st.markdown(t("#### 🧪 À toi de jouer : simuler des mouvements browniens", "#### 🧪 Your turn: simulate Brownian motions"))
+    c1, c2, c3 = st.columns(3)
+    n_show = c1.slider(t("Trajectoires affichées", "Paths shown"), 1, 40, 12, key="bm_n")
+    steps = c2.select_slider(t("Pas de temps", "Time steps"), [50, 100, 250, 500, 1000], value=250, key="bm_steps")
+    a = c3.slider(t("Barrière a (principe de réflexion)", "Barrier a (reflection principle)"), 0.25, 2.5, 1.0, 0.25, key="bm_a")
+    seed = c1.number_input(t("Graine aléatoire", "Random seed"), 0, 9999, 42, key="bm_seed")
+    rng = np.random.default_rng(int(seed))
+    n_stats, T = 4000, 1.0
+    dt = T / steps
+    incr = rng.normal(0.0, np.sqrt(dt), size=(n_stats, steps))
+    paths = np.concatenate([np.zeros((n_stats, 1)), np.cumsum(incr, axis=1)], axis=1)
+    times = np.linspace(0, T, steps + 1)
+    rows = [{"t": float(times[j]), "W": float(paths[i, j]), "id": i} for i in range(n_show) for j in range(0, steps + 1, max(1, steps // 200))]
+    env = pd.DataFrame({"t": times, "haut": 2 * np.sqrt(times), "bas": -2 * np.sqrt(times)})
+    band = alt.Chart(env).mark_area(opacity=0.12, color="#4472C4").encode(x="t:Q", y="bas:Q", y2="haut:Q")
+    lines = alt.Chart(pd.DataFrame(rows)).mark_line(strokeWidth=1.2, opacity=0.8).encode(
+        x=alt.X("t:Q", title=t("Temps", "Time")), y=alt.Y("W:Q", title="W(t)"), color=alt.Color("id:N", legend=None))
+    barrier = alt.Chart(pd.DataFrame({"y": [a]})).mark_rule(color="#C0504D", strokeDash=[6, 4]).encode(y="y:Q")
+    st.altair_chart((band + lines + barrier).properties(height=330), width="stretch")
+    var_emp = float(np.var(paths[:, -1]))
+    hit_emp = float(np.mean(paths.max(axis=1) >= a))
+    hit_th = 2 * (1 - formules.norm_cdf(a / np.sqrt(T)))
+    m1, m2, m3 = st.columns(3)
+    m1.metric(t("Variance de W(1), simulée", "Variance of W(1), simulated"), f"{var_emp:.3f}", help=t("Théorie : 1", "Theory: 1"))
+    m2.metric(t("P(max ≥ a), simulée", "P(max ≥ a), simulated"), f"{hit_emp:.1%}")
+    m3.metric(t("P(max ≥ a), théorie 2(1 − N(a))", "P(max ≥ a), theory 2(1 − N(a))"), f"{hit_th:.1%}")
+    st.caption(t("Zone bleue : ±2√t, où restent environ 95 % des trajectoires à chaque instant. Avec peu de pas de temps, la "
+                 "probabilité simulée de toucher la barrière est un peu sous-estimée : on rate les franchissements entre deux dates.",
+                 "Blue zone: ±2√t, where about 95% of paths lie at each moment. With few time steps, the simulated probability of "
+                 "hitting the barrier is slightly underestimated: crossings between two dates are missed."))
+
+
+def widget_monte_carlo():
+    """Prix d'un call par Monte-Carlo comparé à Black-Scholes, avec intervalle de confiance."""
+    import altair as alt
+    import numpy as np
+    st.markdown(t("#### 🧪 À toi de jouer : pricer un call par Monte-Carlo", "#### 🧪 Your turn: price a call by Monte Carlo"))
+    c1, c2, c3 = st.columns(3)
+    S = c1.number_input("Spot S₀", value=100.0, min_value=1.0, step=1.0, key="mc_S")
+    K = c1.number_input("Strike K", value=100.0, min_value=1.0, step=1.0, key="mc_K")
+    sigma = c2.slider(t("Volatilité σ (%)", "Volatility σ (%)"), 5, 80, 20, 1, key="mc_vol") / 100
+    T = c2.slider(t("Maturité (années)", "Maturity (years)"), 0.1, 5.0, 1.0, 0.1, key="mc_T")
+    r = c3.slider(t("Taux r (%)", "Rate r (%)"), 0.0, 8.0, 3.0, 0.25, key="mc_r") / 100
+    n = c3.select_slider(t("Nombre de simulations", "Number of simulations"), [100, 1_000, 10_000, 100_000, 1_000_000],
+                         value=10_000, key="mc_n")
+    anti = c1.toggle(t("Variables antithétiques", "Antithetic variables"), value=False, key="mc_anti")
+    rng = np.random.default_rng(2024)
+    z = rng.standard_normal(n // 2 if anti else n)
+    if anti:
+        z = np.concatenate([z, -z])
+    st_ = S * np.exp((r - 0.5 * sigma ** 2) * T + sigma * np.sqrt(T) * z)
+    disc = np.exp(-r * T) * np.maximum(st_ - K, 0.0)
+    if anti:
+        pairs = 0.5 * (disc[: n // 2] + disc[n // 2:])
+        est, se = float(pairs.mean()), float(pairs.std(ddof=1) / np.sqrt(len(pairs)))
+    else:
+        est, se = float(disc.mean()), float(disc.std(ddof=1) / np.sqrt(n))
+    bs = formules.black_scholes(S, K, T, r, sigma, 0.0, "call")
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Monte-Carlo", f"{est:.4f}")
+    m2.metric(t("Erreur standard", "Standard error"), f"{se:.4f}")
+    m3.metric(t("IC 95 %", "95% CI"), f"[{est - 1.96 * se:.3f} ; {est + 1.96 * se:.3f}]")
+    m4.metric("Black-Scholes", f"{bs:.4f}", delta=f"{est - bs:+.4f}", delta_color="off")
+    k = np.unique(np.logspace(1, np.log10(len(disc)), 120).astype(int))
+    running = np.cumsum(disc)[k - 1] / k
+    conv = pd.DataFrame({"N": k, "MC": running})
+    ch = (alt.Chart(conv).mark_line(color="#4472C4").encode(
+              x=alt.X("N:Q", scale=alt.Scale(type="log"), title=t("Nombre de simulations (échelle log)", "Number of simulations (log scale)")),
+              y=alt.Y("MC:Q", title=t("Estimation", "Estimate"), scale=alt.Scale(zero=False)))
+          + alt.Chart(pd.DataFrame({"y": [bs]})).mark_rule(color="#C0504D", strokeDash=[6, 4]).encode(y="y:Q"))
+    st.altair_chart(ch.properties(height=260), width="stretch")
+    st.caption(t("La ligne rouge est le prix exact de Black-Scholes. L'estimation converge en 1/√N : multiplier N par 100 divise "
+                 "l'erreur par 10. Les variables antithétiques réduisent l'erreur pour le même nombre de tirages.",
+                 "The red line is the exact Black-Scholes price. The estimate converges as 1/√N: multiplying N by 100 divides the "
+                 "error by 10. Antithetic variables reduce the error for the same number of draws."))
+
+
+def widget_garch():
+    """Simulation d'un GARCH(1,1) et prévision de la volatilité."""
+    import altair as alt
+    import numpy as np
+    st.markdown(t("#### 🧪 À toi de jouer : simuler et prévoir avec un GARCH(1,1)", "#### 🧪 Your turn: simulate and forecast with a GARCH(1,1)"))
+    c1, c2, c3 = st.columns(3)
+    vol_lt = c1.slider(t("Volatilité annuelle de long terme (%)", "Long-run annual volatility (%)"), 5, 60, 20, 1, key="g_vlt") / 100
+    alpha = c2.slider("α (" + t("réaction aux chocs", "reaction to shocks") + ")", 0.0, 0.30, 0.08, 0.01, key="g_a")
+    beta = c3.slider("β (" + t("persistance", "persistence") + ")", 0.0, 0.99, 0.90, 0.01, key="g_b")
+    seed = c1.number_input(t("Graine aléatoire", "Random seed"), 0, 9999, 7, key="g_seed")
+    if alpha + beta >= 1:
+        st.error(t("Il faut α + β < 1 pour que la variance revienne vers un niveau de long terme.",
+                   "You need α + β < 1 for the variance to revert to a long-run level."))
+        return
+    var_lt = vol_lt ** 2 / 252
+    omega = var_lt * (1 - alpha - beta)
+    rng = np.random.default_rng(int(seed))
+    n = 750
+    sig2 = np.empty(n)
+    ret = np.empty(n)
+    sig2[0] = var_lt
+    for i in range(n):
+        if i:
+            sig2[i] = omega + alpha * ret[i - 1] ** 2 + beta * sig2[i - 1]
+        ret[i] = np.sqrt(sig2[i]) * rng.standard_normal()
+    vol_ann = np.sqrt(sig2 * 252) * 100
+    days = np.arange(n)
+    df = pd.DataFrame({"jour": days, "ret": ret * 100, "vol": vol_ann})
+    x_axis = alt.X("jour:Q", title=t("Jour", "Day"), scale=alt.Scale(domain=[0, n - 1], nice=False))
+    r_ch = alt.Chart(df).mark_line(color="#7F7F7F", strokeWidth=0.8).encode(
+        x=x_axis, y=alt.Y("ret:Q", title=t("Rendement (%)", "Return (%)")))
+    v_ch = alt.Chart(df).mark_line(color="#C0504D", strokeWidth=1.8).encode(
+        x=x_axis, y=alt.Y("vol:Q", title=t("Volatilité annualisée (%)", "Annualised volatility (%)"), scale=alt.Scale(zero=False)))
+    st.markdown(t("**Rendements simulés : les grappes de volatilité**", "**Simulated returns: volatility clustering**"))
+    st.altair_chart(r_ch.properties(height=200), width="stretch")
+    st.markdown(t("**Volatilité conditionnelle σₜ (annualisée)**", "**Conditional volatility σₜ (annualised)**"))
+    st.altair_chart(v_ch.properties(height=200), width="stretch")
+    persist = alpha + beta
+    st.markdown(t("**Prévision depuis le dernier jour : retour vers la volatilité de long terme**",
+                  "**Forecast from the last day: reversion to long-run volatility**"))
+    h = np.arange(0, 121)
+    fc = np.sqrt((var_lt + persist ** h * (sig2[-1] - var_lt)) * 252) * 100
+    st.altair_chart(alt.Chart(pd.DataFrame({"h": h, "v": fc})).mark_line(color="#4472C4").encode(
+        x=alt.X("h:Q", title=t("Horizon (jours)", "Horizon (days)")),
+        y=alt.Y("v:Q", title=t("Volatilité prévue (%)", "Forecast volatility (%)"), scale=alt.Scale(zero=False)))
+        .properties(height=200), width="stretch")
+    m1, m2, m3 = st.columns(3)
+    m1.metric("ω", f"{omega:.2e}")
+    m2.metric(t("Persistance α + β", "Persistence α + β"), f"{persist:.2f}")
+    m3.metric(t("Demi-vie d'un choc (jours)", "Half-life of a shock (days)"),
+              f"{np.log(0.5) / np.log(persist):.1f}" if persist > 0 else "—")
+    st.caption(t("Monte α : la volatilité réagit plus fort aux chocs (pics). Monte β : elle reste élevée plus longtemps. Avec α + β "
+                 "proche de 1, les chocs mettent des mois à se dissiper.",
+                 "Raise α: volatility reacts more strongly to shocks (spikes). Raise β: it stays high for longer. With α + β close "
+                 "to 1, shocks take months to fade."))
+
+
+WIDGETS = {"brownien": widget_brownien, "monte_carlo": widget_monte_carlo, "garch": widget_garch, "perte_attendue": widget_perte_attendue, "capital_irb": widget_capital_irb, "lcr": widget_lcr, "duration_gap": widget_duration_gap, "ratios_capital": widget_ratios_capital, "surapprentissage": widget_surapprentissage, "courbe_commodity": widget_courbe_commodity, "dcf": widget_dcf, "strategies": widget_strategies, "black_scholes": widget_black_scholes, "binomial": widget_binomial,
            "var": widget_var, "capital_garanti": widget_capital_garanti,
            "autocall": widget_autocall, "barrieres": widget_barrieres}
 
@@ -396,6 +651,57 @@ WIDGETS = {"surapprentissage": widget_surapprentissage, "courbe_commodity": widg
 def money(x):
     """Montant en euros : « 23 263 € » en français, « €23,263 » en anglais."""
     return f"€{x:,.0f}" if lang() == "en" else f"{x:,.0f} €".replace(",", " ")
+
+
+def render_course(module, key_prefix=""):
+    """Affiche un module de cours : chapitre choisi, contenu, calculateur, points clés, navigation."""
+    import progression as prog
+    data = prog.load()
+    lus = data["chapitres_lus"].get(module["id"], [])
+    chapitres = module["chapitres"]
+
+    st.title(f"{module['icone']} {module['titre']}")
+    st.caption(module["resume"])
+    st.progress(len(lus) / len(chapitres), text=t(f"Chapitres lus : {len(lus)} / {len(chapitres)}",
+                                                  f"Chapters read: {len(lus)} / {len(chapitres)}"))
+
+    # Index du chapitre affiché, mémorisé par module
+    key = f"{key_prefix}chap_{module['id']}"
+    idx = st.session_state.get(key, 0)
+    labels = [("✅ " if c["id"] in lus else "⬜ ") + c["titre"] for c in chapitres]
+    idx = st.selectbox(t("Chapitre", "Chapter"), range(len(chapitres)), index=idx, format_func=lambda i: labels[i])
+    st.session_state[key] = idx
+    chap = chapitres[idx]
+
+    st.header(chap["titre"])
+    st.markdown(chap["contenu"])
+
+    if chap.get("widget") in WIDGETS:
+        with st.container(border=True):
+            WIDGETS[chap["widget"]]()
+
+    st.info(t("**Points clés à retenir**", "**Key takeaways**") + "\n\n" + "\n".join(f"- {p}" for p in chap["points_cles"]))
+
+    col1, col2, col3 = st.columns([2, 1, 1])
+    deja_lu = chap["id"] in lus
+    if col1.button(t("↩️ Marquer comme non lu", "↩️ Mark as unread") if deja_lu
+                   else t("✅ J'ai lu et compris ce chapitre", "✅ I have read and understood this chapter"),
+                   type="secondary" if deja_lu else "primary"):
+        prog.mark_chapter(data, module["id"], chap["id"], read=not deja_lu)
+        prog.save(data)
+        st.rerun()
+    if col2.button(t("⬅️ Précédent", "⬅️ Previous"), disabled=idx == 0):
+        st.session_state[key] = idx - 1
+        st.rerun()
+    if col3.button(t("Suivant ➡️", "Next ➡️"), disabled=idx == len(chapitres) - 1):
+        st.session_state[key] = idx + 1
+        st.rerun()
+
+    if idx == len(chapitres) - 1:
+        st.success(t("Fin du module : teste-toi maintenant avec le quiz !", "End of the module: now test yourself with the quiz!"))
+        if st.button(t("✅ Passer le quiz de ce module", "✅ Take this module's quiz"), key=f"{key}_quiz"):
+            st.session_state["module_id"] = module["id"]
+            st.switch_page("vues/2_Quiz.py")
 
 
 def score_color(pct):

@@ -217,4 +217,51 @@ de chacune, faire la moyenne et actualiser. L'erreur standard décroît en $1/\s
 variance : **variables antithétiques** ($Z$ et $-Z$), **variable de contrôle** (un produit proche au
 prix connu, par exemple le sous-jacent ou une option européenne), échantillonnage préférentiel.
 """},
+    {"id": "ent-t11", "type": "Technique", "metiers": ["Structuration", "Trading", "Quant"],
+     "question": "Avec un call worst-of, êtes-vous long ou short de la corrélation ?",
+     "corrige": r"""
+**Réponse courte : l'acheteur d'un call worst-of est long de la corrélation.**
+
+**Le produit.** Le call worst-of porte sur le **moins performant** d'un panier :
+$\text{payoff} = \max\big(\min_i \tfrac{S_T^i}{S_0^i} - K,\ 0\big)$. Pour gagner, il faut que **toutes** les actions montent.
+
+**Le raisonnement.**
+- **Corrélation élevée** : les actions bougent ensemble, la pire reste proche des autres. Le call worst-of ressemble à un
+  call sur une seule action : il vaut cher.
+- **Corrélation faible** : les actions se dispersent et il y a presque toujours une mauvaise élève qui tire le payoff
+  vers le bas. Le call vaut moins.
+- Le prix **monte avec la corrélation** : l'acheteur est **long corrélation**, le vendeur (souvent la banque) est short.
+
+**Ordres de grandeur.** À corrélation 1 (et volatilités égales), il vaut le call vanille sur une action. C'est sa valeur
+maximale. Plus la corrélation baisse, plus il devient bon marché : c'est pour cela que ces calls financent des produits
+à participation élevée.
+
+**À comparer (souvent la question suivante) :**
+
+| Option | Exposition à la corrélation |
+|---|---|
+| Call worst-of | **Long** |
+| Put worst-of | **Short** : une seule action qui chute suffit, ce qui est plus probable quand la corrélation est faible |
+| Call best-of | **Short** : plus les actions se dispersent, plus la meilleure monte haut |
+| Call sur panier | **Long** : la corrélation augmente la volatilité du panier |
+
+**Lien avec les autocalls worst-of.** L'investisseur y est **vendeur d'un put worst-of**. Il est donc **long
+corrélation** et la banque est **short corrélation** : c'est pour cela que les desks d'exotiques actions portent un risque
+de corrélation important.
+
+**Pour briller en entretien :** préciser qu'une baisse de corrélation se produit rarement seule. En krach, les
+corrélations **montent**, ce qui aide le porteur du call worst-of mais fait baisser les actions.
+"""},
 ]
+
+
+# ---------------------------------------------------------------- Thèmes et questions supplémentaires
+THEMES = ['Comportemental', 'Dérivés et produits linéaires', 'Options et pricing', "Stratégies d'options", 'Volatilité et grecques', 'Taux et obligations', 'Produits structurés', 'Marchés, macro et actualité', 'Risque et réglementation', "Gestion d'actifs", 'Quant et programmation']
+_THEME_EXISTANTES = {'ent-b01': 0, 'ent-b02': 0, 'ent-b03': 0, 'ent-b04': 0, 'ent-b05': 0, 'ent-b06': 0, 'ent-b07': 0, 'ent-t01': 1, 'ent-t02': 2, 'ent-t03': 4, 'ent-t04': 2, 'ent-t05': 6, 'ent-t06': 6, 'ent-t07': 5, 'ent-t08': 8, 'ent-t09': 9, 'ent-t10': 9, 'ent-m01': 7, 'ent-m02': 5, 'ent-r01': 8, 'ent-q01': 10, 'ent-q02': 10, 'ent-q03': 10, 'ent-t11': 6}
+for _q in QUESTIONS:
+    _q["theme"] = THEMES[_THEME_EXISTANTES[_q["id"]]]
+
+from contenu.entretiens_suite import QUESTIONS_SUITE as _SUITE  # noqa: E402  (questions tirées du document d'entretiens)
+
+for _q in _SUITE:
+    QUESTIONS.append(dict(_q, theme=THEMES[_q["theme"]]))

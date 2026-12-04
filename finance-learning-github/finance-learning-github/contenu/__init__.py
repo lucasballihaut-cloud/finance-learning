@@ -6,7 +6,7 @@ puis ajouter son nom à NOMS_MODULES.
 import importlib
 import re
 
-NOMS_MODULES = ["marches", "actions", "derives", "options", "taux", "risque", "macro", "structures", "commodities", "ml"]
+NOMS_MODULES = ["marches", "actions", "derives", "options", "taux", "risque", "gestion_risques", "macro", "structures", "commodities", "ml", "quant"]
 
 # Modules prévus, affichés sur la page d'accueil (pas encore rédigés)
 A_VENIR = []

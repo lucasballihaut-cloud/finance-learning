@@ -243,3 +243,52 @@ def crack_321(crude, gasoline, diesel):
 def spark_spread(power, gas, heat_rate, co2_price=0.0, emission_factor=0.0):
     """Spark spread (clean si l'on fournit le prix et le facteur d'émission du CO₂)."""
     return power - heat_rate * gas - co2_price * emission_factor
+
+
+# ---------- Gestion des risques (crédit, capital, liquidité, ALM) ----------
+
+def expected_loss(pd_, lgd, ead):
+    """Perte attendue : EL = PD × LGD × EAD."""
+    return pd_ * lgd * ead
+
+
+def ead_credit_line(drawn, undrawn, ccf):
+    """Exposition au défaut d'une ligne de crédit : montant tiré + CCF × montant non tiré."""
+    return drawn + ccf * undrawn
+
+
+def irb_correlation(pd_):
+    """Corrélation réglementaire de Bâle (approche IRB, entreprises), entre 12 % et 24 %."""
+    w = (1 - math.exp(-50 * pd_)) / (1 - math.exp(-50))
+    return 0.12 * w + 0.24 * (1 - w)
+
+
+def irb_capital(pd_, lgd, maturity=2.5):
+    """Exigence de capital IRB (entreprises) par unité d'EAD et pondération RWA = 12,5 × K.
+
+    Modèle de Vasicek à un facteur, quantile 99,9 %, avec ajustement de maturité.
+    Renvoie (K, pondération en risque, corrélation R).
+    """
+    pd_ = max(pd_, 0.0003)  # plancher réglementaire de PD (0,03 %)
+    nd = NormalDist()
+    r = irb_correlation(pd_)
+    cond_pd = nd.cdf((nd.inv_cdf(pd_) + math.sqrt(r) * nd.inv_cdf(0.999)) / math.sqrt(1 - r))
+    b = (0.11852 - 0.05478 * math.log(pd_)) ** 2
+    ma = (1 + (maturity - 2.5) * b) / (1 - 1.5 * b)
+    k = lgd * (cond_pd - pd_) * ma
+    return k, 12.5 * k, r
+
+
+def lcr(hqla, outflows, inflows):
+    """Liquidity Coverage Ratio : HQLA / sorties nettes à 30 jours (entrées plafonnées à 75 % des sorties)."""
+    net = outflows - min(inflows, 0.75 * outflows)
+    return hqla / net
+
+
+def duration_gap(assets, d_assets, liabilities, d_liabilities, dy, y=0.0):
+    """Écart de duration et variation de la valeur économique des fonds propres pour un choc de taux dy.
+
+    Renvoie (gap de duration, variation de valeur des fonds propres).
+    """
+    gap = d_assets - (liabilities / assets) * d_liabilities
+    return gap, -gap * assets * dy / (1 + y)

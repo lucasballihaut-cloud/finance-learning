@@ -20,11 +20,17 @@ data = prog.load()
 with st.sidebar:
     metier = st.selectbox(t("Métier visé", "Target role"), ent.METIERS)
     types = st.multiselect("Type", ent.TYPES, default=ent.TYPES)
+    themes_idx = st.multiselect(t("Thème", "Theme"), list(range(len(ent.THEMES))), format_func=ent.THEMES.__getitem__,
+                                placeholder=t("Tous les thèmes", "All themes"), key="ent_themes")
+    themes = [ent.THEMES[i] for i in themes_idx] or ent.THEMES
+    recherche = st.text_input(t("🔎 Rechercher", "🔎 Search"), key="ent_search")
     seulement = st.checkbox(t("Masquer les questions maîtrisées", "Hide mastered questions"))
 
 selection = [q for q in ent.QUESTIONS
              if (metier == TOUS or metier in q["metiers"] or TOUS in q["metiers"])
              and q["type"] in types
+             and q["theme"] in themes
+             and (not recherche or recherche.lower() in (q["question"] + q["corrige"]).lower())
              and not (seulement and data["entretiens"].get(q["id"]) == 2)]
 
 notes = [data["entretiens"].get(q["id"]) for q in selection]
@@ -47,9 +53,9 @@ tirage = st.session_state.get("ent_tirage")
 
 for q in selection:
     note = data["entretiens"].get(q["id"])
-    label = f"{NOTES[note][:1] if note is not None else '⚪'} [{q['type']}] {q['question']}"
+    label = f"{NOTES[note][:1] if note is not None else '⚪'} [{q['theme']}] {q['question']}"
     with st.expander(label, expanded=q["id"] == tirage):
-        st.caption(t("Métiers : ", "Roles: ") + ", ".join(q["metiers"]))
+        st.caption(f"{q['type']} · " + t("Métiers : ", "Roles: ") + ", ".join(q["metiers"]))
         if st.toggle(t("Afficher le corrigé", "Show the model answer"), key=f"show_{q['id']}"):
             st.markdown(q["corrige"])
         key = f"note_{q['id']}"
