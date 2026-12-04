@@ -65,6 +65,7 @@ PAGES = {
         st.Page("vues/4_Entretiens.py", title=t("Questions d'entretien", "Interview questions")),
         st.Page("vues/5_Brainteasers.py", title="Brainteasers"),
         st.Page("vues/6_Calcul_mental.py", title=t("Calcul mental", "Mental maths")),
+        st.Page("vues/12_Offres.py", title=t("Offres de stage", "Internship offers")),
     ],
     t("Suivi", "Tracking"): [st.Page("vues/7_Progression.py", title=t("Ma progression", "My progress"))],
 }
