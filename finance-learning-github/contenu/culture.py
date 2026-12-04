@@ -5,7 +5,9 @@ Mets à jour DATE_MAJ quand tu modifies ce fichier, et revérifie avant un entre
 Capitalisations en milliards de dollars (Md$), arrondies, relevées sur companiesmarketcap.com.
 """
 
+LANG = "fr"
 DATE_MAJ = "25 novembre 2026"
+UE = "Union européenne"  # exclue du quiz (ce n'est pas un pays)
 
 SOURCES = [
     ("Capitalisations boursières", "https://companiesmarketcap.com/"),

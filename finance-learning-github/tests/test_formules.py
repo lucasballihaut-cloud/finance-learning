@@ -182,3 +182,37 @@ def test_commodities():
     assert f.spark_spread(90, 35, 2) == pytest.approx(c["com-q08"]["reponse"])
     assert abs(c["com-q09"]["reponse"] - f.spark_spread(90, 35, 2, 70, 0.37)) <= c["com-q09"]["tolerance"]
     assert f.commodity_forward(80, 0.04, 0.0, 0.10, 1) < 80  # backwardation si y > r + u
+
+
+def test_moteur_strategies():
+    """Quelques profils connus (spot 100, vol 30 %, 3 mois, taux nuls)."""
+    import strategies as eng
+
+    def prof(sid):
+        legs = eng.legs_with_prices(sid, eng.STRATS[sid]["strikes"], 100.0, 0.30, 0.25, 0.5)
+        return eng.profile(legs, 100.0, 0.30, 0.25, 0.5)
+
+    g, l, be, _, _ = prof("long_straddle")
+    assert g is None and l == pytest.approx(-11.96, abs=0.05) and be == [88.0, 112.0]
+    g, l, be, _, _ = prof("short_call")
+    assert l is None and g == pytest.approx(3.95, abs=0.05)
+    g, l, be, _, _ = prof("long_call_butterfly")
+    assert g + (-l) == pytest.approx(10, abs=0.01)  # gain max + coût = écart entre strikes
+    g, l, be, _, _ = prof("long_synthetic")
+    assert l == pytest.approx(-100, abs=0.1) and be == [100.0]
+    g, l, be, _, _ = prof("call_backspread")
+    assert be == [101.0, 119.0]
+
+
+def test_formules_risques():
+    import formules as f
+    assert f.expected_loss(0.02, 0.45, 1_000_000) == pytest.approx(9_000)
+    assert f.ead_credit_line(60, 40, 0.5) == pytest.approx(80)
+    # Pondération publiée par le Comité de Bâle : entreprise, PD 1 %, LGD 45 %, M = 2,5 ans → 92,32 %
+    k, rw, r = f.irb_capital(0.01, 0.45, 2.5)
+    assert rw == pytest.approx(0.9232, abs=0.0005)
+    assert 0.12 <= f.irb_correlation(0.5) <= f.irb_correlation(0.0003) <= 0.24
+    assert f.lcr(120, 150, 60) == pytest.approx(120 / 90)
+    assert f.lcr(100, 100, 90) == pytest.approx(100 / 25)  # entrées plafonnées à 75 % des sorties
+    gap, d_equity = f.duration_gap(100, 5, 90, 2, 0.01)
+    assert gap == pytest.approx(3.2) and d_equity == pytest.approx(-3.2)
