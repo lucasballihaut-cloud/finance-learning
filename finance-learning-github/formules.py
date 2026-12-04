@@ -112,14 +112,15 @@ def capital_garanti(years, rate, sigma, margin=1.0, q=0.0):
 
 
 def autocall_flows(levels, kind="athena", coupon=0.08, autocall=1.0, coupon_barrier=0.7,
-                   protection=0.6, step_down=0.0):
+                   protection=0.6, step_down=0.0, lang="fr"):
     """Flux d'un autocall pour 100 investis, avec une observation par période.
 
     levels : niveaux du sous-jacent en fraction du niveau initial (1.0 = 100 %), le dernier = maturité.
     kind : "athena", "phoenix" ou "phoenix_memoire".
     step_down : baisse du seuil de rappel à chaque période (0.05 = −5 points par an).
-    Renvoie une liste de dicts {periode, niveau, seuil, flux, evenement}.
+    Renvoie une liste de dicts {periode, niveau, seuil, flux, evenement} (evenement en français ou en anglais).
     """
+    en = lang == "en"
     flows, missed, n = [], 0, len(levels)
     for i, x in enumerate(levels, start=1):
         seuil = autocall - step_down * (i - 1)
@@ -129,25 +130,25 @@ def autocall_flows(levels, kind="athena", coupon=0.08, autocall=1.0, coupon_barr
             if x >= coupon_barrier:
                 paid = 1 + (missed if kind == "phoenix_memoire" else 0)
                 cash += 100 * coupon * paid
-                events.append(f"{paid} coupons versés (effet mémoire)" if paid > 1 else "coupon versé")
+                events.append((f"{paid} coupons paid (memory effect)" if en else f"{paid} coupons versés (effet mémoire)") if paid > 1 else ("coupon paid" if en else "coupon versé"))
                 missed = 0
             else:
                 missed += 1
-                events.append("pas de coupon")
+                events.append("no coupon" if en else "pas de coupon")
         if x >= seuil:
             cash += 100 + (100 * coupon * i if kind == "athena" else 0)
-            events.append("rappel anticipé" if not last else "remboursement à 100 %")
+            events.append((("early redemption (autocall)" if en else "rappel anticipé") if not last else ("redeemed at 100%" if en else "remboursement à 100 %")))
             flows.append({"periode": i, "niveau": x, "seuil": seuil, "flux": cash, "evenement": ", ".join(events)})
             return flows
         if last:
             if x >= protection:
                 cash += 100
-                events.append("capital protégé : 100 %")
+                events.append("capital protected: 100%" if en else "capital protégé : 100 %")
             else:
                 cash += 100 * x
-                events.append(f"barrière franchie : perte en capital ({100 * x:.0f} %)")
+                events.append(f"barrier breached: capital loss ({100 * x:.0f}%)" if en else f"barrière franchie : perte en capital ({100 * x:.0f} %)")
         flows.append({"periode": i, "niveau": x, "seuil": seuil, "flux": cash,
-                      "evenement": ", ".join(events) or "pas de rappel"})
+                      "evenement": ", ".join(events) or ("no autocall" if en else "pas de rappel")})
     return flows
 
 
@@ -242,3 +243,52 @@ def crack_321(crude, gasoline, diesel):
 def spark_spread(power, gas, heat_rate, co2_price=0.0, emission_factor=0.0):
     """Spark spread (clean si l'on fournit le prix et le facteur d'émission du CO₂)."""
     return power - heat_rate * gas - co2_price * emission_factor
+
+
+# ---------- Gestion des risques (crédit, capital, liquidité, ALM) ----------
+
+def expected_loss(pd_, lgd, ead):
+    """Perte attendue : EL = PD × LGD × EAD."""
+    return pd_ * lgd * ead
+
+
+def ead_credit_line(drawn, undrawn, ccf):
+    """Exposition au défaut d'une ligne de crédit : montant tiré + CCF × montant non tiré."""
+    return drawn + ccf * undrawn
+
+
+def irb_correlation(pd_):
+    """Corrélation réglementaire de Bâle (approche IRB, entreprises), entre 12 % et 24 %."""
+    w = (1 - math.exp(-50 * pd_)) / (1 - math.exp(-50))
+    return 0.12 * w + 0.24 * (1 - w)
+
+
+def irb_capital(pd_, lgd, maturity=2.5):
+    """Exigence de capital IRB (entreprises) par unité d'EAD et pondération RWA = 12,5 × K.
+
+    Modèle de Vasicek à un facteur, quantile 99,9 %, avec ajustement de maturité.
+    Renvoie (K, pondération en risque, corrélation R).
+    """
+    pd_ = max(pd_, 0.0003)  # plancher réglementaire de PD (0,03 %)
+    nd = NormalDist()
+    r = irb_correlation(pd_)
+    cond_pd = nd.cdf((nd.inv_cdf(pd_) + math.sqrt(r) * nd.inv_cdf(0.999)) / math.sqrt(1 - r))
+    b = (0.11852 - 0.05478 * math.log(pd_)) ** 2
+    ma = (1 + (maturity - 2.5) * b) / (1 - 1.5 * b)
+    k = lgd * (cond_pd - pd_) * ma
+    return k, 12.5 * k, r
+
+
+def lcr(hqla, outflows, inflows):
+    """Liquidity Coverage Ratio : HQLA / sorties nettes à 30 jours (entrées plafonnées à 75 % des sorties)."""
+    net = outflows - min(inflows, 0.75 * outflows)
+    return hqla / net
+
+
+def duration_gap(assets, d_assets, liabilities, d_liabilities, dy, y=0.0):
+    """Écart de duration et variation de la valeur économique des fonds propres pour un choc de taux dy.
+
+    Renvoie (gap de duration, variation de valeur des fonds propres).
+    """
+    gap = d_assets - (liabilities / assets) * d_liabilities
+    return gap, -gap * assets * dy / (1 + y)

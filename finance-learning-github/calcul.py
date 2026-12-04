@@ -9,9 +9,21 @@ TYPES = {
     "frac": "Fractions → décimal",
     "mix": "Tout mélangé",
 }
+TYPES_EN = {
+    "mult": "Multiplication",
+    "pct": "Percentages",
+    "div": "Decimal division",
+    "carre": "Squares and roots",
+    "frac": "Fractions → decimal",
+    "mix": "Everything mixed",
+}
 
 
-def generate(kind, rng):
+def types(lang="fr"):
+    return TYPES_EN if lang == "en" else TYPES
+
+
+def generate(kind, rng, lang="fr"):
     """Renvoie (énoncé, réponse exacte, tolérance)."""
     if kind == "mix":
         kind = rng.choice([k for k in TYPES if k != "mix"])
@@ -21,6 +33,8 @@ def generate(kind, rng):
     if kind == "pct":
         p = rng.choice([5, 12.5, 15, 20, 25, 35, 40, 60, 75, 120])
         x = rng.choice([40, 80, 120, 240, 360, 480, 640, 1200, 2500])
+        if lang == "en":
+            return f"{p}% of {x}", p * x / 100, 0.01
         return f"{str(p).replace('.', ',')} % de {x}", p * x / 100, 0.01
     if kind == "div":
         b = rng.choice([4, 8, 16, 25, 40, 125])
@@ -35,9 +49,9 @@ def generate(kind, rng):
     # fractions
     num, den = rng.choice([(1, 8), (3, 8), (5, 8), (7, 8), (1, 6), (5, 6), (1, 7), (2, 7), (1, 9),
                            (4, 9), (1, 12), (5, 12), (3, 16), (1, 11)])
-    return f"{num}/{den} (3 décimales)", num / den, 0.0005
+    return f"{num}/{den} ({'3 decimals' if lang == 'en' else '3 décimales'})", num / den, 0.0005
 
 
-def series(kind, n, seed=None):
+def series(kind, n, seed=None, lang="fr"):
     rng = random.Random(seed)
-    return [generate(kind, rng) for _ in range(n)]
+    return [generate(kind, rng, lang) for _ in range(n)]

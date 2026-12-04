@@ -47,11 +47,16 @@ numériques des quiz, la correction et la sauvegarde de la progression.
 | `app.py` | Menu de navigation (`st.navigation`) |
 | `accueil.py` | Page d'accueil |
 | `vues/` | Une page par fichier : cours, quiz, flashcards, entretiens, brainteasers, calcul mental, progression |
-| `contenu/` | Tout le contenu pédagogique (un fichier par module, plus `entretiens.py` et `brainteasers.py`) |
+| `contenu/` | Tout le contenu pédagogique en français (un fichier par module, plus lexique, entretiens, brainteasers, culture) |
+| `contenu/en/` | Le même contenu en anglais (mêmes fichiers, mêmes identifiants) |
+| `i18n.py` | Langue de l'interface : sélecteur FR / EN en haut à droite, fonction `t("français", "english")` |
 | `formules.py` | Black-Scholes, grecques, arbre binomial, obligations |
 | `quiz_engine.py` | Correction des réponses |
 | `progression.py` | Sauvegarde dans `data/progression.json` |
 | `calcul.py` | Générateur d'exercices de calcul mental |
+| `vues/11_Risques.py` | Onglet Risques : risque de marché, gestion des risques, calculateurs, formulaire |
+| `contenu/entretiens_suite.py` | Questions d'entretien issues du document PDF (réponses corrigées et complétées) |
+| `strategies.py` | Moteur des 30 stratégies d'options (jambes, P&L, gain et perte max) ; fiches dans `contenu/strategies.py` |
 | `ui.py` | Éléments d'interface partagés (sélecteur de module, calculateurs) |
 | `tests/` | Tests automatiques (pytest) |
 
@@ -59,8 +64,14 @@ numériques des quiz, la correction et la sauvegarde de la progression.
 
 1. Copier `contenu/taux.py` en `contenu/mon_module.py` et changer `id`, titres, chapitres, quiz, flashcards
    (tous les `id` doivent être uniques).
-2. Dans `contenu/__init__.py`, l'importer et l'ajouter à la liste `MODULES`.
-3. Relancer les tests : `python -m pytest -q`.
+2. Faire la version anglaise dans `contenu/en/mon_module.py`, avec **les mêmes `id` et les mêmes réponses**.
+3. Dans `contenu/__init__.py`, ajouter `"mon_module"` à la liste `NOMS_MODULES`.
+4. Relancer les tests : `python -m pytest -q` (ils vérifient que les deux langues correspondent).
+
+## Deux langues
+
+Le sélecteur **FR / EN** en haut à droite change toute l'application (menus, cours, quiz, lexique…).
+La progression est commune aux deux langues. Un lien qui se termine par `?lang=en` ouvre l'app directement en anglais.
 
 ## Attention
 
