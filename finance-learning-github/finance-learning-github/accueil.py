@@ -1,10 +1,11 @@
 import streamlit as st
 
+import navigation_pages
 import progression as prog
 from contenu import A_VENIR, modules
 from i18n import t
 
-st.title("🎓 Finance Prep")
+st.title("Finance Learning")
 st.markdown(t("Apprendre la finance de marché et préparer les entretiens de **stage et d'alternance** "
               "(sales, trading, structuration, recherche quantitative, asset management).",
               "Learn capital markets and prepare for **internship and apprenticeship** interviews "
@@ -16,9 +17,9 @@ st.subheader(t("Comment réviser", "How to study"))
 c1, c2, c3 = st.columns(3)
 with c1.container(border=True):
     st.markdown(t("**1. Apprendre**", "**1. Learn**"))
-    st.markdown(t("Lis un chapitre dans **📘 Cours**, joue avec les calculateurs, marque-le comme lu.",
-                  "Read a chapter in **📘 Courses**, play with the calculators, mark it as read."))
-    st.page_link("vues/1_Cours.py", label=t("Ouvrir les cours", "Open the courses"), icon="📘")
+    st.markdown(t("Choisis un cours dans le menu **📘 Cours** à gauche, joue avec les calculateurs, marque-le comme lu.",
+                  "Pick a course in the **📘 Courses** menu on the left, play with the calculators, mark it as read."))
+    st.page_link(navigation_pages.COURS["marches"], label=t("Commencer par le premier cours", "Start with the first course"), icon="📘")
 with c2.container(border=True):
     st.markdown(t("**2. Vérifier**", "**2. Check**"))
     st.markdown(t("Passe le **✅ Quiz** du module, puis refais seulement tes erreurs jusqu'à 100 %.",
@@ -42,8 +43,7 @@ for m in modules():
         b.metric(t("Meilleur quiz", "Best quiz"), f"{best:.0%}" if best is not None else "—")
         c1, c2, _ = a.columns([1, 1, 2])
         if c1.button(t("📘 Ouvrir le cours", "📘 Open the course"), key=f"cours_{m['id']}"):
-            st.session_state["module_id"] = m["id"]
-            st.switch_page("vues/1_Cours.py")
+            st.switch_page(navigation_pages.COURS[m["id"]])
         if c2.button(t("✅ Faire le quiz", "✅ Take the quiz"), key=f"quiz_{m['id']}"):
             st.session_state["module_id"] = m["id"]
             st.switch_page("vues/2_Quiz.py")

@@ -48,7 +48,7 @@ def line_chart(xs, series, title, y_title, single=False):
     return (zero + lines).properties(title=title, height=230 if single else 340)
 
 
-st.title(t("♟️ Stratégies de trading", "♟️ Trading strategies"))
+st.title(t("Stratégies de trading", "Trading strategies"))
 st.caption(t("30 stratégies d'options classées par vue de marché, avec fiche, exemple chiffré, graphique de payoff et grecques.",
              "30 option strategies grouped by market view, each with a sheet, a worked example, a payoff chart and the Greeks."))
 with st.expander(t("ℹ️ Comment lire les fiches (et tableau des primes des exemples)",

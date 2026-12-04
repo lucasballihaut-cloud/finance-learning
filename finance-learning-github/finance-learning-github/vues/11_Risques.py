@@ -4,7 +4,7 @@ from contenu import get_module
 from i18n import t
 from ui import WIDGETS, render_course
 
-st.title(t("⚠️ Risques", "⚠️ Risk"))
+st.title(t("Risques", "Risk"))
 st.caption(t("Tout le risque en finance au même endroit : risque de marché, crédit, contrepartie, liquidité, taux du bilan, "
              "opérationnel, modèle et réglementation, avec les calculateurs et un formulaire.",
              "All of financial risk in one place: market, credit, counterparty, liquidity, banking book rates, operational, "

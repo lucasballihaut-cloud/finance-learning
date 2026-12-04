@@ -14,7 +14,7 @@ def simplify(text):
     return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if unicodedata.category(c) != "Mn")
 
 
-st.title(t("📖 Lexique", "📖 Glossary"))
+st.title(t("Lexique", "Glossary"))
 st.caption(t(f"{len(LEXIQUE)} termes expliqués simplement, avec un exemple. "
              "Les mêmes termes sont révisables dans 🃏 Flashcards (paquet « Lexique »).",
              f"{len(LEXIQUE)} terms explained simply, with an example. "

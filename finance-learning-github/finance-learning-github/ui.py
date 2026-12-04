@@ -7,6 +7,7 @@ import streamlit as st
 import formules
 from contenu import get_module, modules
 from i18n import lang, t
+from navigation_pages import nom_court
 
 
 def module_picker(label="Module"):
@@ -14,7 +15,7 @@ def module_picker(label="Module"):
     ids = [m["id"] for m in modules()]
     current = st.session_state.get("module_id", "options")
     choice = st.pills(t(f"**{label}** — clique pour changer", f"**{label}** — click to switch"), ids, default=current,
-                      format_func=lambda i: f"{get_module(i)['icone']} {get_module(i)['titre']}")
+                      format_func=nom_court)
     if choice is None:  # clic sur le module déjà choisi : on le garde
         choice = current
     if choice != current:
@@ -660,7 +661,7 @@ def render_course(module, key_prefix=""):
     lus = data["chapitres_lus"].get(module["id"], [])
     chapitres = module["chapitres"]
 
-    st.title(f"{module['icone']} {module['titre']}")
+    st.title(module["titre"])
     st.caption(module["resume"])
     st.progress(len(lus) / len(chapitres), text=t(f"Chapitres lus : {len(lus)} / {len(chapitres)}",
                                                   f"Chapters read: {len(lus)} / {len(chapitres)}"))

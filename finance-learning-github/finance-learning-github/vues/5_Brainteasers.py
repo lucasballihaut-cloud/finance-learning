@@ -7,7 +7,7 @@ from i18n import t
 bt = part("brainteasers")
 BRAINTEASERS = bt.BRAINTEASERS
 
-st.title("🧠 Brainteasers")
+st.title("Brainteasers")
 st.caption(t("En entretien, on juge surtout le raisonnement : réfléchis à voix haute, pose tes hypothèses, "
              "vérifie l'ordre de grandeur. Essaie d'abord sans l'indice !",
              "In interviews, what matters most is your reasoning: think out loud, state your assumptions, "

@@ -6,13 +6,13 @@ import streamlit as st
 import progression as prog
 import quiz_engine as qe
 from i18n import lang, t
-from ui import module_picker, score_color
+from ui import module_picker
 
 module = module_picker()
 data = prog.load()
 questions = {q["id"]: q for q in module["quiz"]}
 
-st.title(f"✅ Quiz — {module['titre']}")
+st.title(f"Quiz — {module['titre']}")
 
 missed = prog.missed_questions(data, module["id"])
 best = prog.best_score(data, module["id"])
@@ -29,7 +29,7 @@ with st.sidebar:
                     help=t("« Mes erreurs » = questions ratées lors de ta dernière tentative.",
                            "“My mistakes” = questions you got wrong on your last attempt."))
     n = st.slider(t("Nombre de questions", "Number of questions"), 3, len(questions), min(10, len(questions)))
-    start = st.button(t("🎲 Lancer un nouveau quiz", "🎲 Start a new quiz"), type="primary", width="stretch")
+    start = st.button(t("Lancer un nouveau quiz", "Start a new quiz"), type="primary", width="stretch")
 
 quiz = st.session_state.get("quiz")
 if start or quiz is None or quiz["module"] != module["id"]:
@@ -58,7 +58,7 @@ if quiz["result"] is None:
                                              placeholder=t("Ta réponse (nombre)", "Your answer (number)"),
                                              label_visibility="collapsed")
             st.divider()
-        submitted = st.form_submit_button(t("📝 Valider mes réponses", "📝 Submit my answers"), type="primary")
+        submitted = st.form_submit_button(t("Valider mes réponses", "Submit my answers"), type="primary")
     if submitted:
         score, details = qe.grade([questions[i] for i in quiz["ids"]], answers)
         prog.record_quiz(data, module["id"], score, len(quiz["ids"]), details)
@@ -71,7 +71,7 @@ else:
     res = quiz["result"]
     total = len(quiz["ids"])
     pct = res["score"] / total
-    st.subheader(f"{score_color(pct)} Score : {res['score']} / {total} ({pct:.0%})")
+    st.subheader(f"Score : {res['score']} / {total} ({pct:.0%})")
     if pct == 1:
         st.balloons()
     st.caption(t("Ton score est enregistré dans ta progression.", "Your score has been saved to your progress."))
@@ -90,8 +90,8 @@ else:
                     good = good.replace(".", ",")
             st.markdown(t(f"Ta réponse : {given}  \nBonne réponse : **{good}**",
                           f"Your answer: {given}  \nCorrect answer: **{good}**"))
-            st.markdown(f"💡 {q['explication']}")
-    if st.button(t("🔁 Recommencer avec de nouvelles questions", "🔁 Start again with new questions"), type="primary"):
+            st.markdown(q["explication"])
+    if st.button(t("Recommencer avec de nouvelles questions", "Start again with new questions"), type="primary"):
         del st.session_state["quiz"]
         st.rerun()
 

@@ -11,7 +11,7 @@ from i18n import lang, t
 
 TYPES = calcul.types(lang())
 
-st.title(t("⏱️ Calcul mental", "⏱️ Mental maths"))
+st.title(t("Calcul mental", "Mental maths"))
 st.caption(t("Les tests en ligne des banques (et les traders en entretien) demandent des calculs rapides "
              "et justes, sans calculatrice. Vise la précision d'abord, la vitesse ensuite.",
              "Banks' online tests (and traders in interviews) expect fast, accurate calculations "

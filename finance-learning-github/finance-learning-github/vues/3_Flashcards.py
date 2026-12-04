@@ -7,7 +7,7 @@ import progression as prog
 from contenu import all_flashcards, modules
 from i18n import t
 
-st.title("🃏 Flashcards")
+st.title("Flashcards")
 st.caption(t("Méthode de Leitner : une carte connue monte d'une boîte (1 → 5), une carte ratée retourne en boîte 1. "
              "Les cartes des petites boîtes reviennent beaucoup plus souvent.",
              "Leitner method: a card you know moves up one box (1 → 5), a card you miss goes back to box 1. "

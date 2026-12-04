@@ -1,4 +1,4 @@
-# Finance Prep
+# Finance Learning
 
 Application Streamlit pour apprendre la finance de marché et réviser les entretiens
 (sales, trading, structuration, recherche quantitative, asset management).

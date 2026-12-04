@@ -10,7 +10,7 @@ ent = part("entretiens")
 NOTES = [t("🔴 À retravailler", "🔴 Needs work"), t("🟠 Moyen", "🟠 Fair"), t("🟢 Maîtrisé", "🟢 Mastered")]
 TOUS = ent.METIERS[0]  # « Tous » / « All »
 
-st.title(t("🎤 Questions d'entretien", "🎤 Interview questions"))
+st.title(t("Questions d'entretien", "Interview questions"))
 st.caption(t("Entraîne-toi à répondre **à voix haute** avant d'ouvrir le corrigé, puis note-toi honnêtement. "
              "Les corrigés donnent une structure : adapte-les à ton parcours.",
              "Practise answering **out loud** before opening the model answer, then grade yourself honestly. "

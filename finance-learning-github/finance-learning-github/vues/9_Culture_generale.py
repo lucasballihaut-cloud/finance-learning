@@ -9,7 +9,7 @@ from i18n import t
 
 c = part("culture")
 
-st.title(t("🌍 Culture générale", "🌍 General knowledge"))
+st.title(t("Culture générale", "General knowledge"))
 st.caption(t(f"Données vérifiées le **{c.DATE_MAJ}**. Capitalisations et dirigeants changent : revérifie avant un entretien.",
              f"Data checked on **{c.DATE_MAJ}**. Market caps and leaders change: double-check before an interview."))
 

@@ -9,7 +9,7 @@ BRAINTEASERS = part("brainteasers").BRAINTEASERS
 QUESTIONS = part("entretiens").QUESTIONS
 MODULES = modules()
 
-st.title(t("📈 Ma progression", "📈 My progress"))
+st.title(t("Ma progression", "My progress"))
 if prog.WEB:
     st.info(t("Version en ligne : ta progression est gardée tant que cet onglet reste ouvert. "
               "**Télécharge-la** en bas de page pour la retrouver la prochaine fois (puis réimporte-la).",
@@ -93,7 +93,7 @@ with col2:
 st.subheader(t("Sauvegarder ou restaurer ma progression", "Save or restore my progress"))
 c1, c2 = st.columns(2)
 c1.download_button(t("⬇️ Télécharger ma progression", "⬇️ Download my progress"), prog.to_json(data),
-                   file_name="progression-finance-prep.json", mime="application/json", type="primary")
+                   file_name="progression-finance-learning.json", mime="application/json", type="primary")
 fichier = c2.file_uploader(t("⬆️ Importer une progression (fichier .json)", "⬆️ Import a progress file (.json)"),
                            type="json")
 if fichier is not None and st.session_state.get("import_fait") != fichier.file_id:

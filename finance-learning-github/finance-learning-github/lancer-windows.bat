@@ -1,5 +1,5 @@
 @echo off
-REM Double-clic : installe (la premiere fois) puis lance Finance Prep.
+REM Double-clic : installe (la premiere fois) puis lance Finance Learning.
 cd /d "%~dp0"
 where python >nul 2>nul || (echo Python nest pas installe : https://www.python.org/downloads/ & pause & exit /b 1)
 if not exist .venv\Scripts\streamlit.exe (
