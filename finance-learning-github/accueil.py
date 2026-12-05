@@ -111,14 +111,15 @@ chapitres_lus = sum(len(v) for v in data["chapitres_lus"].values())
 quiz_faits = len(data["quiz"])
 scores = [prog.best_score(data, m["id"]) for m in MODS]
 scores = [s for s in scores if s is not None]
-cartes_sues = sum(1 for b in data["flashcards"].values() if b >= 4)
+# une carte est « validée » dès qu'on a cliqué « Je savais » (elle quitte la boîte 1) ; ratée, elle y retourne
+cartes_sues = sum(1 for b in data["flashcards"].values() if b >= 2)
 entretiens_ok = sum(1 for n in data["entretiens"].values() if n == 2)
 bt_ok = sum(1 for v in data["brainteasers"].values() if v)
 stats = [
     (chapitres_lus, t("chapitres lus", "chapters read")),
     (quiz_faits, t("quiz passés", "quizzes taken")),
     (f"{sum(scores) / len(scores):.0%}" if scores else "—", t("score moyen aux quiz", "average quiz score")),
-    (cartes_sues, t("flashcards maîtrisées", "flashcards mastered")),
+    (cartes_sues, t("flashcards validées", "flashcards validated")),
     (entretiens_ok, t("questions d'entretien maîtrisées", "interview questions mastered")),
     (bt_ok, t("brainteasers résolus", "brainteasers solved")),
 ]
