@@ -658,8 +658,9 @@ def render_course(module, key_prefix=""):
     """Affiche un module de cours : chapitre choisi, contenu, calculateur, points clés, navigation."""
     import progression as prog
     data = prog.load()
-    lus = data["chapitres_lus"].get(module["id"], [])
     chapitres = module["chapitres"]
+    ids = {c["id"] for c in chapitres}
+    lus = [c for c in data["chapitres_lus"].get(module["id"], []) if c in ids]
 
     st.title(module["titre"])
     st.caption(module["resume"])
@@ -668,7 +669,7 @@ def render_course(module, key_prefix=""):
 
     # Index du chapitre affiché, mémorisé par module
     key = f"{key_prefix}chap_{module['id']}"
-    idx = st.session_state.get(key, 0)
+    idx = min(st.session_state.get(key, 0), len(chapitres) - 1)
     labels = [("✅ " if c["id"] in lus else "⬜ ") + c["titre"] for c in chapitres]
     idx = st.selectbox(t("Chapitre", "Chapter"), range(len(chapitres)), index=idx, format_func=lambda i: labels[i])
     st.session_state[key] = idx

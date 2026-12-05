@@ -8,6 +8,8 @@ from pathlib import Path
 import streamlit as st
 
 import navigation_pages
+import parcours as pc
+import progression as prog
 from contenu import NOMS_MODULES, get_module
 from i18n import selector, t
 from ui import render_course
@@ -36,11 +38,23 @@ st.html("""
 
 
 
+PARCOURS = pc.actif(prog.load())
+CLES = pc.chapitres_cles(PARCOURS["profil"]) if PARCOURS else {}
+
+
 def page_cours(module_id):
     """Crée la page d'un module de cours (une entrée du menu de gauche)."""
     def page():
         st.session_state["module_id"] = module_id  # le quiz s'ouvre ensuite sur ce module
-        render_course(get_module(module_id))
+        module = get_module(module_id)
+        cles = CLES.get(module_id)
+        if cles and len(cles) < len(module["chapitres"]):
+            st.session_state.setdefault("parcours_focus", True)
+            focus = st.toggle(t(f"Seulement les {len(cles)} chapitres utiles pour mon parcours",
+                                f"Only the {len(cles)} chapters useful for my path"), key="parcours_focus")
+            if focus:
+                module = dict(module, chapitres=[c for c in module["chapitres"] if c["id"] in cles])
+        render_course(module)
     page.__name__ = f"cours_{module_id}"
     return st.Page(page, title=navigation_pages.nom_court(module_id),
                    url_path=f"cours_{module_id}")
@@ -49,12 +63,23 @@ def page_cours(module_id):
 navigation_pages.COURS.clear()
 navigation_pages.COURS.update({mid: page_cours(mid) for mid in NOMS_MODULES})
 
+STRATEGIES = st.Page("vues/10_Strategies.py", title=t("Stratégies de trading", "Trading strategies"))
+RISQUES = st.Page("vues/11_Risques.py", title=t("Risques", "Risk"))
+MON_PARCOURS = st.Page("vues/13_Parcours.py", title=t("Mon parcours", "My learning path"))
+
+if PARCOURS and not PARCOURS.get("tout_afficher"):
+    # Parcours sur mesure : seulement les cours utiles, dans l'ordre du parcours
+    utiles = pc.pages(PARCOURS["profil"])
+    cours = [navigation_pages.COURS[mid] for mid in CLES]
+    cours += [p for chemin, p in [(pc.STRATEGIES, STRATEGIES), (pc.RISQUES, RISQUES)] if chemin in utiles]
+    section_cours = t("Cours de mon parcours", "My path's courses")
+else:
+    cours = list(navigation_pages.COURS.values()) + [STRATEGIES, RISQUES]
+    section_cours = t("Cours", "Courses")
+
 PAGES = {
-    "": [st.Page("accueil.py", title=t("Accueil", "Home"), default=True)],
-    t("Cours", "Courses"): list(navigation_pages.COURS.values()) + [
-        st.Page("vues/10_Strategies.py", title=t("Stratégies de trading", "Trading strategies")),
-        st.Page("vues/11_Risques.py", title=t("Risques", "Risk")),
-    ],
+    "": [st.Page("accueil.py", title=t("Accueil", "Home"), default=True), MON_PARCOURS],
+    section_cours: cours,
     t("Pratiquer", "Practise"): [
         st.Page("vues/8_Lexique.py", title=t("Lexique", "Glossary")),
         st.Page("vues/3_Flashcards.py", title="Flashcards"),
