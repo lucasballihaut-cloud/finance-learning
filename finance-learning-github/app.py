@@ -7,12 +7,14 @@ from pathlib import Path
 
 import streamlit as st
 
+import compte
 import navigation_pages
 import parcours as pc
 import progression as prog
 from contenu import NOMS_MODULES, get_module
 from i18n import selector, t
 from ui import render_course
+import vitrine
 
 # Chemins calculés à partir de ce fichier : l'app marche même lancée depuis un autre dossier
 # (par exemple en ligne, quand le projet est dans un sous-dossier du dépôt GitHub).
@@ -37,6 +39,38 @@ st.html("""
 """)
 
 
+
+# Accès réservé aux abonnés : sinon, seule la page de présentation est visible (voir compte.py et vitrine.py)
+if not compte.mode_developpement() and not compte.abonnement_actif():
+    vitrine.afficher()
+    st.stop()
+
+
+def bloc_compte():
+    """En bas du menu de gauche : compte connecté, gestion de l'abonnement, déconnexion."""
+    u = compte.utilisateur()
+    if not u:
+        return
+    with st.sidebar:
+        st.divider()
+        st.caption(u["email"])
+        if st.session_state.get("lien_gestion"):
+            st.link_button(t("Ouvrir mon espace abonnement", "Open my subscription space"), st.session_state["lien_gestion"])
+        elif st.button(t("Gérer mon abonnement", "Manage my subscription")):
+            try:
+                st.session_state["lien_gestion"] = compte.lien_gestion()
+            except Exception:
+                st.session_state["lien_gestion"] = None
+            if not st.session_state["lien_gestion"]:
+                st.sidebar.info(t("Aucun abonnement payant sur ce compte.", "No paid subscription on this account."))
+            else:
+                st.rerun()
+        if st.button(t("Se déconnecter", "Sign out")):
+            compte.deconnecter()
+            st.rerun()
+
+
+bloc_compte()
 
 PARCOURS = pc.actif(prog.load())
 CLES = pc.chapitres_cles(PARCOURS["profil"]) if PARCOURS else {}
@@ -91,6 +125,9 @@ PAGES = {
         st.Page("vues/5_Brainteasers.py", title="Brainteasers"),
         st.Page("vues/6_Calcul_mental.py", title=t("Calcul mental", "Mental maths")),
         st.Page("vues/12_Offres.py", title=t("Offres de postes", "Job offers")),
+    ],
+    t("Accompagnement", "Coaching"): [
+        st.Page("vues/14_Visios.py", title=t("Visios avec des pros", "Calls with professionals")),
     ],
     t("Suivi", "Tracking"): [st.Page("vues/7_Progression.py", title=t("Ma progression", "My progress"))],
 }

@@ -15,6 +15,7 @@ DATA_PATH = Path(__file__).parent / "data" / "progression.json"
 # FINANCE_LEARNING_WEB=1 permet de tester ce mode sur son ordinateur.
 WEB = str(Path(__file__).resolve()).startswith("/mount/src") or os.environ.get("FINANCE_LEARNING_WEB") == "1"
 SESSION_KEY = "progression"
+SAUVEGARDE_DISTANTE = None  # fonction fournie par compte.py pour enregistrer la progression dans le compte
 
 EMPTY = {
     "chapitres_lus": {},      # module_id -> [chapitre_id, ...]
@@ -60,6 +61,8 @@ def save(data, path=DATA_PATH):
     if WEB and path == DATA_PATH:
         import streamlit as st
         st.session_state[SESSION_KEY] = data
+        if SAUVEGARDE_DISTANTE:  # abonné connecté : on enregistre aussi dans son compte (voir compte.py)
+            SAUVEGARDE_DISTANTE(data)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
