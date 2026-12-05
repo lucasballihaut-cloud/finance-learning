@@ -2,6 +2,7 @@ import random
 
 import streamlit as st
 
+import parcours as pc
 import progression as prog
 from contenu import part
 from i18n import t
@@ -17,8 +18,12 @@ st.caption(t("Entraîne-toi à répondre **à voix haute** avant d'ouvrir le cor
              "The model answers give a structure: adapt them to your own background."))
 
 data = prog.load()
+PARCOURS = pc.actif(data)
+if PARCOURS and "ent_themes" not in st.session_state:
+    st.session_state["ent_themes"] = pc.PROFILS[PARCOURS["profil"]]["themes"]
 with st.sidebar:
-    metier = st.selectbox(t("Métier visé", "Target role"), ent.METIERS)
+    metier = st.selectbox(t("Métier visé", "Target role"), ent.METIERS,
+                          index=pc.PROFILS[PARCOURS["profil"]]["metier"] if PARCOURS else 0)
     types = st.multiselect("Type", ent.TYPES, default=ent.TYPES)
     themes_idx = st.multiselect(t("Thème", "Theme"), list(range(len(ent.THEMES))), format_func=ent.THEMES.__getitem__,
                                 placeholder=t("Tous les thèmes", "All themes"), key="ent_themes")
