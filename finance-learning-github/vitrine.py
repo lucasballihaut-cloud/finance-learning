@@ -249,6 +249,14 @@ def afficher():
                 _bloc_connexion()
         if not compte.utilisateur():
             _tarifs()
+        if compte._secret("app", "codes_acces"):
+            with st.expander(t("J'ai un code d'accès", "I have an access code")):
+                with st.form("code_acces"):
+                    code = st.text_input(t("Code d'accès", "Access code"), type="password")
+                    if st.form_submit_button(t("Entrer", "Enter"), width="stretch"):
+                        if compte.verifier_code(code):
+                            st.rerun()
+                        st.error(t("Code incorrect.", "Wrong code."))
 
     _offres(n)
 

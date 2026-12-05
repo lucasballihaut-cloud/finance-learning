@@ -9,6 +9,7 @@
 Toutes les clés sont lues dans les secrets Streamlit (.streamlit/secrets.toml en local, « Secrets » en ligne),
 jamais dans le code ni sur GitHub. Voir GUIDE_ABONNEMENTS.md.
 """
+import hmac
 import time
 
 import streamlit as st
@@ -86,7 +87,7 @@ def deconnecter():
         _supabase().auth.sign_out()
     except Exception:
         pass
-    for cle in ["utilisateur", "abonnement", "sb", prog.SESSION_KEY]:
+    for cle in ["utilisateur", "abonnement", "sb", "acces_code", prog.SESSION_KEY]:
         st.session_state.pop(cle, None)
 
 
@@ -174,8 +175,23 @@ def _client_stripe(email):
     return clients
 
 
+def verifier_code(code):
+    """Code d'accès privé (secrets : app.codes_acces) : ouvre l'app sans compte, pour toi et tes proches."""
+    essais = st.session_state.get("essais_code", 0)
+    if essais >= 5:  # limite les essais au hasard
+        return False
+    codes = [str(c) for c in _secret("app", "codes_acces", [])]
+    ok = any(hmac.compare_digest(code.strip(), c) for c in codes if c)
+    st.session_state["essais_code"] = 0 if ok else essais + 1
+    if ok:
+        st.session_state["acces_code"] = True
+    return ok
+
+
 def abonnement_actif(forcer=False):
-    """True si le visiteur connecté a un abonnement actif (ou un accès offert dans les secrets)."""
+    """True si le visiteur a un abonnement actif, un accès offert, ou a saisi un code d'accès valide."""
+    if st.session_state.get("acces_code"):
+        return True
     u = utilisateur()
     if not u:
         return False

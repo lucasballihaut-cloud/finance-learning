@@ -50,6 +50,12 @@ def bloc_compte():
     """En bas du menu de gauche : compte connecté, gestion de l'abonnement, déconnexion."""
     u = compte.utilisateur()
     if not u:
+        if st.session_state.get("acces_code"):
+            with st.sidebar:
+                st.divider()
+                if st.button(t("Quitter", "Leave")):
+                    compte.deconnecter()
+                    st.rerun()
         return
     with st.sidebar:
         st.divider()
