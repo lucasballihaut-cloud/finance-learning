@@ -216,3 +216,40 @@ def test_formules_risques():
     assert f.lcr(100, 100, 90) == pytest.approx(100 / 25)  # entrées plafonnées à 75 % des sorties
     gap, d_equity = f.duration_gap(100, 5, 90, 2, 0.01)
     assert gap == pytest.approx(3.2) and d_equity == pytest.approx(-3.2)
+
+
+def test_classement_offres():
+    import offres
+    assert offres.contrat("2027 Global Markets Summer Analyst Program - Paris") == "stage"
+    assert offres.contrat("Stage - Analyste M&A (H/F)") == "stage"
+    assert offres.contrat("Alternance - Assistant gestion de portefeuille") == "alternance"
+    assert offres.contrat("Degree Apprenticeship Programme") == "alternance"
+    assert offres.contrat("V.I.E - Structured Products Sales - Hong Kong") == "vie"
+    assert offres.contrat("2026 Investment Banking Graduate Program") == "graduate"
+    assert offres.contrat("Vice President, Credit Risk") is None
+    assert offres.contrat("Senior Quant Researcher") is None
+    assert offres.metier("Quantitative Research Intern") == "quant"
+    assert offres.metier("Equity Derivatives Trading Intern") == "sales_trading"
+    assert offres.zone("Paris, France") == "france" and offres.zone("London, United Kingdom") == "royaume_uni"
+    assert offres.zone("Hong Kong") == "asie" and offres.zone("New York, NY") == "ameriques"
+    assert offres.date_iso("2026-11-25T08:55:02-05:00") == "2026-11-25"
+
+
+def test_parcours():
+    import parcours as pc
+    from contenu import get_module
+    from contenu.entretiens import METIERS, THEMES
+    assert pc.detecter("Je prépare un entretien de quant chez JP Morgan") == "quant"
+    assert pc.detecter("je postule pour être sales produits structurés à la Société Générale") == "sales_structures"
+    assert pc.detecter("Stage en M&A chez Rothschild") == "ib"
+    assert pc.detecter("trader options chez BNP") == "trading"
+    assert pc.detecter("Market maker chez Optiver") == "market_making"
+    assert pc.detecter("analyste risque de crédit") == "risque"
+    assert pc.detecter("bonjour") is None
+    assert pc.entreprise("quant chez JP Morgan")[0] == "JP Morgan"
+    assert pc.entreprise("sales à la Société Générale")[0] == "Société Générale"
+    for pid, p in pc.PROFILS.items():
+        assert 0 <= p["metier"] < len(METIERS) and all(0 <= i < len(THEMES) for i in p["themes"])
+        for mid, chaps in pc.chapitres_cles(pid).items():
+            ids = {c["id"] for c in get_module(mid)["chapitres"]}
+            assert set(chaps) <= ids, (pid, mid)
