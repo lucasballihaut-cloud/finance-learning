@@ -94,6 +94,17 @@ def deconnecter():
 
 def _message_erreur(err):
     texte = str(err).lower()
+    print(f"[compte] erreur Supabase : {err!r}", flush=True)  # visible dans « Manage app → logs » sur Streamlit
+    if "invalid api key" in texte or "no api key" in texte or "jwt" in texte or "name or service not known" in texte \
+            or "nodename nor servname" in texte or "connecterror" in texte or "failed to resolve" in texte:
+        return t("Le service de comptes est mal configuré (URL ou clé Supabase dans les Secrets).",
+                 "The account service is misconfigured (Supabase URL or key in the Secrets).")
+    if "sending" in texte and "email" in texte:
+        return t("L'email de confirmation n'a pas pu être envoyé (limite d'envoi atteinte). Réessaie dans une heure.",
+                 "The confirmation email could not be sent (sending limit reached). Try again in an hour.")
+    if "email" in texte and "invalid" in texte:
+        return t("Cette adresse email n'est pas acceptée. Vérifie-la ou utilise une autre adresse.",
+                 "This email address is not accepted. Check it or use another one.")
     if "invalid login" in texte or "invalid credentials" in texte:
         return t("Email ou mot de passe incorrect.", "Wrong email or password.")
     if "not confirmed" in texte:
