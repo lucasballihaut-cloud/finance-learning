@@ -7,7 +7,7 @@ import streamlit as st
 import offres
 from i18n import t
 
-st.title(t("Offres de stage en finance", "Finance internship offers"))
+st.title(t("Offres de postes en finance", "Finance job offers"))
 st.caption(t("Offres lues directement sur les sites carrières des banques et des fonds. Mise à jour toutes les 6 heures.",
              "Offers read directly from bank and fund career sites. Refreshed every 6 hours."))
 
