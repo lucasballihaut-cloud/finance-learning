@@ -15,7 +15,7 @@ st.markdown(t("Échange en visio avec quelqu'un qui travaille en banque ou dans 
 st.subheader(t("Les formules", "The formats"))
 cols = st.columns(len(visios.FORMULES))
 for col, (fid, nom_fr, nom_en, duree, prix, desc_fr, desc_en) in zip(cols, visios.FORMULES):
-    with col.container(border=True, height="stretch"):
+    with col.container(border=True, height="stretch", key=f"case_visio_{fid}"):
         st.markdown(f"**{t(nom_fr, nom_en)}**")
         st.markdown(f"### {prix}")
         st.caption(duree)
@@ -31,7 +31,7 @@ if visios.PROS:
                   "Example profiles: the available professionals will be introduced to you when booking."))
     cols = st.columns(2)
     for i, pro in enumerate(visios.PROS):
-        with cols[i % 2].container(border=True):
+        with cols[i % 2].container(border=True, key=f"case_pro_{i}"):
             st.markdown(f"**{pro['nom']}** — {t(pro['poste_fr'], pro['poste_en'])}")
             st.caption(t(pro["etablissement_fr"], pro["etablissement_en"]))
             st.markdown(t("Sujets : ", "Topics: ") + t(pro["sujets_fr"], pro["sujets_en"]))

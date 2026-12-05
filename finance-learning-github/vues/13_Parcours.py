@@ -69,7 +69,7 @@ st.progress(faits / total if total else 0, text=t(f"Chapitres clés lus : {faits
 
 st.markdown("### " + t("Les étapes, dans l'ordre", "The steps, in order"))
 for n, etape in enumerate(profil["etapes"], start=1):
-    with st.container(border=True):
+    with st.container(border=True, key=f"case_etape_{n}"):
         if etape[0] == "cours":
             _, mid, chaps = etape
             module = get_module(mid)
