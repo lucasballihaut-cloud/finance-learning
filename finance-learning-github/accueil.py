@@ -9,9 +9,9 @@ from i18n import t
 from parcours import tr
 
 st.title("Finance Learning")
-st.markdown(t("Apprendre la finance de marché et préparer les entretiens de **stage et d'alternance** "
+st.markdown(t("Apprendre la finance de marché et préparer les entretiens de **stage, d'alternance, de VIE, de CDD ou de CDI (full time)** "
               "(sales, trading, structuration, recherche quantitative, asset management).",
-              "Learn capital markets and prepare for **internship and apprenticeship** interviews "
+              "Learn capital markets and prepare for **internship, apprenticeship, VIE, fixed-term or full-time** interviews "
               "(sales, trading, structuring, quantitative research, asset management)."))
 
 data = prog.load()
