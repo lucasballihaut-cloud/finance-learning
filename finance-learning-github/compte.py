@@ -77,7 +77,10 @@ def utilisateur():
 
 
 def _ouvrir_session(user):
-    st.session_state["utilisateur"] = {"id": user.id, "email": (user.email or "").lower()}
+    meta = getattr(user, "user_metadata", None) or {}
+    st.session_state["utilisateur"] = {"id": user.id, "email": (user.email or "").lower(),
+                                       "prenom": (meta.get("prenom") or "").strip(),
+                                       "nom": (meta.get("nom") or "").strip()}
     st.session_state.pop("abonnement", None)
     charger_progression()
 
@@ -123,11 +126,12 @@ def _message_erreur(err):
     return t("Une erreur est survenue, réessaie.", "Something went wrong, please try again.")
 
 
-def inscrire(email, mot_de_passe):
-    """Crée le compte. Renvoie (ok, message)."""
+def inscrire(email, mot_de_passe, prenom="", nom=""):
+    """Crée le compte (le prénom est gardé dans le profil Supabase). Renvoie (ok, message)."""
     try:
         rep = _supabase().auth.sign_up({"email": email.strip().lower(), "password": mot_de_passe,
-                                        "options": {"email_redirect_to": url_app()}})
+                                        "options": {"email_redirect_to": url_app(),
+                                                    "data": {"prenom": prenom.strip()[:40], "nom": nom.strip()[:60]}}})
     except Exception as err:
         return False, _message_erreur(err)
     if rep.session:  # confirmation par email désactivée dans Supabase : connecté tout de suite

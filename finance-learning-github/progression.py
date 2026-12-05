@@ -24,6 +24,7 @@ EMPTY = {
     "entretiens": {},         # question_id -> note 0 (à retravailler), 1 (moyen), 2 (maîtrisé)
     "brainteasers": {},       # id -> True si résolu
     "calcul": [],             # [{date, type, score, total, secondes}]
+    "prenom": "",             # prénom affiché sur l'accueil
     "parcours": None,         # {profil, texte, tout_afficher} : parcours sur mesure choisi
 }
 

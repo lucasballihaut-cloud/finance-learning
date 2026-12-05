@@ -78,20 +78,25 @@ def _bloc_connexion():
                 st.error(msg)
     with inscription:
         with st.form("inscription"):
+            c_prenom, c_nom = st.columns(2)
+            prenom = c_prenom.text_input(t("Prénom", "First name"), key="in_prenom")
+            nom = c_nom.text_input(t("Nom", "Last name"), key="in_nom")
             email = st.text_input("Email", key="in_email")
             mdp = st.text_input(t("Mot de passe (8 caractères minimum)", "Password (8 characters minimum)"),
                                 type="password", key="in_mdp")
             mdp2 = st.text_input(t("Confirme le mot de passe", "Confirm password"), type="password", key="in_mdp2")
             cgv = st.checkbox(t("J'accepte les conditions générales de vente", "I accept the terms of sale"))
             if st.form_submit_button(t("Créer mon compte", "Create my account"), type="primary", width="stretch"):
-                if len(mdp) < 8:
+                if not prenom.strip() or not nom.strip():
+                    st.error(t("Indique ton prénom et ton nom.", "Please enter your first and last name."))
+                elif len(mdp) < 8:
                     st.error(t("Le mot de passe doit faire au moins 8 caractères.", "The password must be at least 8 characters."))
                 elif mdp != mdp2:
                     st.error(t("Les deux mots de passe ne sont pas identiques.", "The two passwords do not match."))
                 elif not cgv:
                     st.error(t("Merci d'accepter les conditions générales de vente.", "Please accept the terms of sale."))
                 else:
-                    ok, msg = compte.inscrire(email, mdp)
+                    ok, msg = compte.inscrire(email, mdp, prenom, nom)
                     if ok and not msg:
                         st.rerun()
                     (st.success if ok else st.error)(msg)
