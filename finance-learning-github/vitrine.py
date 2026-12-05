@@ -153,7 +153,7 @@ def _bloc_abonnement():
         ("mensuel", t("Mensuel", "Monthly"), t("par mois, sans engagement", "per month, cancel anytime")),
         ("trimestriel", t("3 mois", "3 months"), t("pour 3 mois, soit 33,33 € par mois", "for 3 months, i.e. €33.33 a month")),
     ]:
-        with st.container(border=True):
+        with st.container(border=True, key=f"case_formule_{formule}"):
             st.markdown(f"**{nom}** — {_prix(formule)} {detail}")
             cle = f"paiement_{formule}"
             if st.session_state.get(cle):
@@ -298,8 +298,8 @@ def afficher():
     ]
     for ligne in range(0, len(atouts), 3):
         cols = st.columns(3)
-        for col, (titre, texte) in zip(cols, atouts[ligne:ligne + 3]):
-            with col.container(border=True, height="stretch"):
+        for i, (col, (titre, texte)) in enumerate(zip(cols, atouts[ligne:ligne + 3])):
+            with col.container(border=True, height="stretch", key=f"case_atout_{ligne + i}"):
                 st.markdown(f"**{titre}**")
                 st.markdown(texte)
 

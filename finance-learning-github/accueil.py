@@ -133,7 +133,7 @@ visibles = dans_parcours if PARCOURS and not PARCOURS.get("tout_afficher") else 
 for ligne in range(0, len(MODS), 3):
     cols = st.columns(3)
     for col, m in zip(cols, MODS[ligne:ligne + 3]):
-        with col.container(border=True, height="stretch"):
+        with col.container(border=True, height="stretch", key=f"case_module_{m['id']}"):
             lus = len(data["chapitres_lus"].get(m["id"], []))
             nb = len(m["chapitres"])
             etiquette = t(" · dans ton parcours", " · in your path") if m["id"] in dans_parcours else ""
@@ -168,8 +168,8 @@ outils = [
 ]
 for ligne in range(0, len(outils), 4):
     cols = st.columns(4)
-    for col, (page, nom, desc) in zip(cols, outils[ligne:ligne + 4]):
-        with col.container(border=True, height="stretch"):
+    for i, (col, (page, nom, desc)) in enumerate(zip(cols, outils[ligne:ligne + 4])):
+        with col.container(border=True, height="stretch", key=f"case_outil_{ligne + i}"):
             st.page_link(page, label=f"**{nom}**")
             st.caption(desc)
 

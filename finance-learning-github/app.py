@@ -35,6 +35,17 @@ st.html("""
     color: #1f4e79;
 }
 [data-testid="stNavSectionHeader"] { margin-top: 0.6rem; }
+
+/* Cases qui s'éclairent en bleu au passage de la souris */
+[class*="st-key-case_"], .ac-stats > div, .vt-chiffres > div, .vt-carte {
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+[class*="st-key-case_"]:hover, .ac-stats > div:hover, .vt-chiffres > div:hover, .vt-carte:hover {
+    border-color: #2e6da4 !important;
+    background-color: #eef4fb !important;
+    box-shadow: 0 6px 18px rgba(31, 78, 121, 0.16);
+    transform: translateY(-2px);
+}
 </style>
 """)
 
