@@ -61,6 +61,9 @@ def _bloc_connexion():
     if not compte.configure():
         st.info(t("Les inscriptions ouvrent très bientôt.", "Sign-ups open very soon."))
         return
+    if not compte.paiement_configure():
+        st.caption(t("Accès anticipé : connecte-toi si tu as reçu une invitation.",
+                     "Early access: sign in if you have received an invitation."))
 
     connexion, inscription, oubli = st.tabs([t("Se connecter", "Sign in"), t("Créer un compte", "Create an account"),
                                              t("Mot de passe oublié", "Forgot password")])
@@ -96,7 +99,10 @@ def _bloc_connexion():
         if lien_cgv:
             st.caption(f"[{t('Lire les conditions générales de vente', 'Read the terms of sale')}]({lien_cgv})")
     with oubli:
-        if not st.session_state.get("code_envoye"):
+        if not compte.code_par_email():
+            st.info(t("La réinitialisation du mot de passe arrive bientôt. En attendant, contacte-nous par email.",
+                      "Password reset is coming soon. In the meantime, contact us by email."))
+        elif not st.session_state.get("code_envoye"):
             with st.form("oubli"):
                 email = st.text_input("Email", key="ou_email")
                 if st.form_submit_button(t("Recevoir un code par email", "Get a code by email"), width="stretch"):
@@ -129,6 +135,13 @@ def _bloc_connexion():
 def _bloc_abonnement():
     u = compte.utilisateur()
     st.markdown(t(f"Connecté : **{u['email']}**", f"Signed in: **{u['email']}**"))
+    if not compte.paiement_configure():
+        st.info(t("Ton compte est bien créé. Les abonnements ouvrent très bientôt.",
+                  "Your account is created. Subscriptions open very soon."))
+        if st.button(t("Se déconnecter", "Sign out"), width="stretch"):
+            compte.deconnecter()
+            st.rerun()
+        return
     st.markdown(t("Dernière étape : choisis ta formule pour débloquer tout le contenu.",
                   "Last step: choose your plan to unlock all the content."))
     for formule, nom, detail in [

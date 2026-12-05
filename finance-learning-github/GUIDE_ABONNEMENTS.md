@@ -19,9 +19,11 @@ et personne n'entre. Sur ton ordinateur, sans clés, tu gardes l'accès complet 
 2. **Project Settings → API** : copie **Project URL** et la clé **anon public**.
 3. **Authentication → URL Configuration** : dans **Site URL**, mets l'adresse de ton app
    (`https://finance-learning-j56ddfzbtsf99uzqpdzfkp.streamlit.app`).
-4. **Authentication → Emails → Templates → Magic Link** : remplace le contenu par par exemple
-   `Ton code Finance Learning : {{ .Token }}` (c'est ce code à 6 chiffres que l'app demande pour
-   « mot de passe oublié »).
+4. **Mot de passe oublié (plus tard)** : Supabase ne permet de modifier ses emails qu'avec un service d'envoi
+   personnel (SMTP, voir le point 7). Tant que ce n'est pas fait, l'onglet « Mot de passe oublié » de l'app
+   affiche « bientôt disponible ». Une fois le SMTP branché : **Authentication → Emails → Templates →
+   Magic Link**, remplace le contenu par `Ton code Finance Learning : {{ .Token }}`, puis ajoute
+   `code_par_email = true` dans la partie `[supabase]` des Secrets.
 5. **SQL Editor → New query**, colle ceci puis **Run** (table de la progression, chacun ne voit que la sienne) :
 
 ```sql
@@ -34,6 +36,7 @@ alter table public.progression enable row level security;
 create policy "lire sa progression" on public.progression for select using (auth.uid() = user_id);
 create policy "créer sa progression" on public.progression for insert with check (auth.uid() = user_id);
 create policy "modifier sa progression" on public.progression for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.progression to authenticated;
 ```
 
 6. Toujours dans **SQL Editor**, la table des **demandes de visio** (chacun peut créer et voir les siennes ;
@@ -55,6 +58,7 @@ create table public.demandes_visio (
 alter table public.demandes_visio enable row level security;
 create policy "créer sa demande" on public.demandes_visio for insert with check (auth.uid() = user_id);
 create policy "voir ses demandes" on public.demandes_visio for select using (auth.uid() = user_id);
+grant select, insert on public.demandes_visio to authenticated;
 ```
 
    Pour traiter une demande : réponds par email avec des créneaux, puis envoie un **lien de paiement Stripe**

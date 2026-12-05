@@ -30,9 +30,19 @@ def _secret(section, cle, defaut=None):
 
 
 def configure():
-    """True si Supabase et Stripe sont configurés."""
-    return all([_secret("supabase", "url"), _secret("supabase", "anon_key"), _secret("stripe", "secret_key"),
-                _secret("stripe", "prix_mensuel"), _secret("stripe", "prix_trimestriel")])
+    """True si les comptes (Supabase) sont configurés : on peut créer un compte et se connecter."""
+    return bool(_secret("supabase", "url") and _secret("supabase", "anon_key"))
+
+
+def code_par_email():
+    """True quand le modèle d'email Supabase envoie un code à 6 chiffres (il faut un SMTP personnalisé)."""
+    return bool(_secret("supabase", "code_par_email", False))
+
+
+def paiement_configure():
+    """True si les abonnements (Stripe) sont configurés. Sans Stripe, seuls les accès offerts entrent."""
+    return bool(_secret("stripe", "secret_key") and _secret("stripe", "prix_mensuel")
+                and _secret("stripe", "prix_trimestriel"))
 
 
 def url_app():
@@ -160,6 +170,8 @@ def abonnement_actif(forcer=False):
         return False
     if u["email"] in [e.lower() for e in _secret("app", "acces_offert", [])]:
         return True
+    if not paiement_configure():
+        return False
     cache = st.session_state.get("abonnement")
     if cache and not forcer and time.time() - cache["verifie"] < VERIF_ABONNEMENT:
         return cache["actif"]
@@ -200,6 +212,8 @@ def lien_paiement(formule):
 
 def lien_gestion():
     """Espace client Stripe : changer de carte, de formule, ou résilier. None si pas encore client."""
+    if not paiement_configure():
+        return None
     clients = _client_stripe(utilisateur()["email"])
     if not clients:
         return None
